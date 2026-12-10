@@ -1,0 +1,1054 @@
+import { DEFAULT_TRIP_DATA } from "./trip-data.js";
+import { downloadIcs } from "./ics.js";
+
+const STORAGE_KEY = "changsha_trip_2027_v1";
+const VAULT_KEY = "changsha_trip_2027_private_vault_v1";
+
+const CATEGORY_LABELS = {
+  transport: "交通",
+  hotel: "酒店",
+  food: "饮食",
+  sight: "游览",
+  show: "演出",
+  relax: "休整"
+};
+
+const ICONS = {
+  calendar: `<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
+  checkSquare: `<svg class="icon" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`,
+  utensils: `<svg class="icon" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>`,
+  book: `<svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
+  mapPin: `<svg class="icon" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
+  train: `<svg class="icon" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 11h16M12 3v8M8 21l2-3M16 21l-2-3M8 15h.01M16 15h.01"/></svg>`,
+  cloudRain: `<svg class="icon" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M16 14v6M8 14v6M12 16v6"/></svg>`,
+  sun: `<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+  ticket: `<svg class="icon" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>`,
+  edit: `<svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`,
+  up: `<svg class="icon" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>`,
+  down: `<svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>`,
+  plus: `<svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>`,
+  trash: `<svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
+  check: `<svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>`,
+  alert: `<svg class="icon" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>`,
+  lock: `<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+  bell: `<svg class="icon" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`,
+  download: `<svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>`,
+  share: `<svg class="icon" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+  navArrow: `<svg class="icon" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>`,
+  refresh: `<svg class="icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`
+};
+
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function esc(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function amapUrl(query) {
+  return `https://uri.amap.com/search?keyword=${encodeURIComponent(query || "长沙")}&city=长沙`;
+}
+
+function encodeSharePayload(data) {
+  const json = JSON.stringify(data);
+  const bytes = new TextEncoder().encode(json);
+  let binary = "";
+  bytes.forEach((b) => { binary += String.fromCharCode(b); });
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function decodeSharePayload(str) {
+  const padded = str.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((str.length + 3) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const json = new TextDecoder().decode(bytes);
+  return JSON.parse(json);
+}
+
+function loadTrip() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return deepClone(DEFAULT_TRIP_DATA);
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.days)) return deepClone(DEFAULT_TRIP_DATA);
+    return parsed;
+  } catch {
+    return deepClone(DEFAULT_TRIP_DATA);
+  }
+}
+
+function loadVault() {
+  try {
+    const raw = localStorage.getItem(VAULT_KEY);
+    if (!raw) return { hotelOrder: "", showOrder: "", showPickupCode: "", trainGo: "", trainBack: "" };
+    return { hotelOrder: "", showOrder: "", showPickupCode: "", trainGo: "", trainBack: "", ...JSON.parse(raw) };
+  } catch {
+    return { hotelOrder: "", showOrder: "", showPickupCode: "", trainGo: "", trainBack: "" };
+  }
+}
+
+const state = {
+  trip: loadTrip(),
+  vault: loadVault(),
+  tab: "itinerary", // itinerary | checklist | food | notes
+  dayFilter: "all", // all | day-1 | day-2 | day-3
+  rainMode: false,
+  noMuseumTicket: false,
+  foodFilter: "all", // all | meal | noodle | cafe | night
+  editingItemId: null,
+  addingDayId: null,
+  addingAlarm: false,
+  shareLink: "",
+  pendingSyncData: null
+};
+
+// 检测 URL 是否带有跨设备同步参数
+(function checkSyncHash() {
+  const hash = window.location.hash || "";
+  if (hash.startsWith("#sync=")) {
+    try {
+      const incoming = decodeSharePayload(hash.slice(6));
+      if (incoming && Array.isArray(incoming.days)) {
+        state.pendingSyncData = incoming;
+      }
+    } catch {
+      // 忽略无效分享串
+    }
+  }
+})();
+
+function saveTrip() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.trip));
+  } catch {
+    toast("浏览器存储空间不足，请导出 JSON 备份");
+  }
+}
+
+function saveVault() {
+  try {
+    localStorage.setItem(VAULT_KEY, JSON.stringify(state.vault));
+  } catch {
+    toast("本地私密存储失败");
+  }
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const root = document.getElementById("toast-root");
+  if (!root) return;
+  root.innerHTML = `<div class="toast">${esc(msg)}</div>`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { root.innerHTML = ""; }, 2400);
+}
+
+function getNextUrgentNotice() {
+  const now = new Date();
+  const pendingAlarms = state.trip.alarms
+    .filter((a) => !a.done)
+    .map((a) => ({ ...a, dt: new Date(`${a.date}T${a.time || "09:00"}:00+08:00`) }))
+    .filter((a) => !Number.isNaN(a.dt.getTime()))
+    .sort((a, b) => a.dt - b.dt);
+
+  const upcoming = pendingAlarms.find((a) => a.dt.getTime() > now.getTime() - 3600 * 1000);
+  if (upcoming) {
+    const diffMs = upcoming.dt.getTime() - now.getTime();
+    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    const badge = diffMs <= 0 ? "就在今天" : diffDays === 1 ? "明天" : `${diffDays} 天后`;
+    return {
+      urgent: true,
+      label: `下一节点 · ${badge}`,
+      time: `${upcoming.date.slice(5)} ${upcoming.time}`,
+      text: upcoming.title
+    };
+  }
+
+  const tripStart = new Date(`${state.trip.meta.startDate}T09:00:00+08:00`);
+  const daysLeft = Math.ceil((tripStart.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  return {
+    urgent: false,
+    label: daysLeft > 0 ? `距出发还有 ${daysLeft} 天` : "祝长沙旅途愉快",
+    time: "1/1 – 1/3",
+    text: "行前核心预约与抢票均已核对完成"
+  };
+}
+
+function countStats() {
+  const allItems = state.trip.days.flatMap((d) => d.items);
+  const doneItems = allItems.filter((i) => i.done).length;
+  const doneAlarms = state.trip.alarms.filter((a) => a.done).length;
+  const donePacking = state.trip.packing.filter((p) => p.done).length;
+  return {
+    items: `${doneItems}/${allItems.length}`,
+    checks: `${doneAlarms + donePacking}/${state.trip.alarms.length + state.trip.packing.length}`,
+    pendingAlarms: state.trip.alarms.length - doneAlarms
+  };
+}
+
+function renderSidebar() {
+  const notice = getNextUrgentNotice();
+  const stats = countStats();
+  return `
+    <aside class="sidebar">
+      <section class="brand-panel">
+        <div class="brand-top">
+          <div>
+            <h1 class="brand-title">${esc(state.trip.meta.title)}</h1>
+            <p class="brand-meta tabular">${esc(state.trip.meta.dateRange)}</p>
+          </div>
+          <div class="seal" aria-hidden="true">湘</div>
+        </div>
+
+        <div class="brand-facts">
+          <div class="fact-row">${ICONS.train}<span>${esc(state.trip.meta.route)}</span></div>
+          <div class="fact-row">${ICONS.cloudRain}<span>${esc(state.trip.meta.weatherSummary)}</span></div>
+          <div class="fact-row">${ICONS.mapPin}<span>住：开福寺江景城际（1 号线）</span></div>
+        </div>
+
+        <div class="countdown-box ${notice.urgent ? "" : "calm"}">
+          <div class="countdown-head">
+            <span>${esc(notice.label)}</span>
+            <span class="tabular">${esc(notice.time)}</span>
+          </div>
+          <div>${esc(notice.text)}</div>
+        </div>
+      </section>
+
+      <nav class="desktop-nav" aria-label="主导航">
+        ${renderNavBtn("itinerary", ICONS.calendar, "三日行程", stats.items)}
+        ${renderNavBtn("checklist", ICONS.checkSquare, "核对与抢票", stats.pendingAlarms > 0 ? `待办 ${stats.pendingAlarms}` : "已齐")}
+        ${renderNavBtn("food", ICONS.utensils, "美食与避雷", `${state.trip.food.picks.length} 家`)}
+        ${renderNavBtn("notes", ICONS.book, "笔记与同步", "本地")}
+      </nav>
+
+      <section class="sidebar-quick">
+        <h2 class="quick-title">饮食三条红线</h2>
+        <ul class="diet-list">
+          ${state.trip.meta.dietRules.map((r) => `<li><span class="diet-dot"></span><span>${esc(r)}</span></li>`).join("")}
+        </ul>
+      </section>
+    </aside>
+  `;
+}
+
+function renderNavBtn(tabKey, icon, label, count) {
+  const active = state.tab === tabKey ? "active" : "";
+  return `
+    <button type="button" class="nav-btn ${active}" data-tab="${tabKey}">
+      <span class="nav-btn-left">${icon}<span>${label}</span></span>
+      <span class="nav-count">${esc(count)}</span>
+    </button>
+  `;
+}
+
+function renderMobileNav() {
+  const items = [
+    { key: "itinerary", icon: ICONS.calendar, label: "行程" },
+    { key: "checklist", icon: ICONS.checkSquare, label: "核对" },
+    { key: "food", icon: ICONS.utensils, label: "美食" },
+    { key: "notes", icon: ICONS.book, label: "备份" }
+  ];
+  return `
+    <nav class="mobile-nav" aria-label="底部导航">
+      ${items.map((it) => `
+        <button type="button" class="mobile-nav-btn ${state.tab === it.key ? "active" : ""}" data-tab="${it.key}">
+          ${it.icon}
+          <span>${it.label}</span>
+        </button>
+      `).join("")}
+    </nav>
+  `;
+}
+
+function renderSyncBanner() {
+  if (!state.pendingSyncData) return "";
+  return `
+    <div class="paper-card" style="border-color: var(--river); background: var(--river-soft);">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">检测到一份同步行程链接</h2>
+          <p class="view-sub" style="color: var(--river);">点击确认将用链接里的行程覆盖当前浏览器本地版本（你的本地私密取票码/单号不受影响）。</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-primary btn-sm" data-action="apply-sync">导入此行程</button>
+          <button type="button" class="btn btn-sm" data-action="dismiss-sync">忽略</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderItemEditor(dayId, item) {
+  const isNew = !item;
+  const v = item || {
+    id: "",
+    time: "14:00 – 15:30",
+    title: "",
+    category: "sight",
+    location: "",
+    mapQuery: "",
+    transit: "",
+    note: "",
+    warning: ""
+  };
+  return `
+    <form class="editor-panel" data-form="${isNew ? "add-item" : "edit-item"}" data-day-id="${esc(dayId)}" data-item-id="${esc(v.id)}">
+      <div class="form-grid">
+        <div class="field">
+          <label>时间段</label>
+          <input name="time" value="${esc(v.time)}" placeholder="例如 14:00 – 16:00" required />
+        </div>
+        <div class="field">
+          <label>类别</label>
+          <select name="category">
+            ${Object.entries(CATEGORY_LABELS).map(([k, lab]) => `<option value="${k}" ${v.category === k ? "selected" : ""}>${lab}</option>`).join("")}
+          </select>
+        </div>
+        <div class="field full">
+          <label>事项标题</label>
+          <input name="title" value="${esc(v.title)}" placeholder="例如：打卡某咖啡馆 / 调整午饭地点" required />
+        </div>
+        <div class="field">
+          <label>地点名称</label>
+          <input name="location" value="${esc(v.location)}" placeholder="高德导航可搜索的名称" />
+        </div>
+        <div class="field">
+          <label>交通耗时</label>
+          <input name="transit" value="${esc(v.transit)}" placeholder="例如：打车 12 分钟 / 1 号线 3 站" />
+        </div>
+        <div class="field full">
+          <label>行动与点单备注</label>
+          <textarea name="note" placeholder="要做什么、点什么菜、注意事项">${esc(v.note)}</textarea>
+        </div>
+        <div class="field full">
+          <label>避坑红线提醒（可选，留空则不显示红框）</label>
+          <input name="warning" value="${esc(v.warning)}" placeholder="例如：拒收臭豆腐 / 提前取号" />
+        </div>
+      </div>
+      <div class="editor-actions">
+        <div>
+          ${!isNew ? `<button type="button" class="btn btn-danger btn-sm" data-action="delete-item" data-day-id="${esc(dayId)}" data-item-id="${esc(v.id)}">${ICONS.trash}删除这项</button>` : ""}
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-sm" data-action="cancel-edit">取消</button>
+          <button type="submit" class="btn btn-primary btn-sm">${ICONS.check}${isNew ? "确认添加" : "保存修改"}</button>
+        </div>
+      </div>
+    </form>
+  `;
+}
+
+function renderItineraryView() {
+  const daysToShow = state.dayFilter === "all"
+    ? state.trip.days
+    : state.trip.days.filter((d) => d.id === state.dayFilter);
+
+  return `
+    <header class="view-header">
+      <div>
+        <h2 class="view-title">三日行程手账</h2>
+        <p class="view-sub">任意节点可勾选完成、直接编辑修改、调序或新增；上方可一键切换雨雪与省博无票 Plan B。</p>
+      </div>
+    </header>
+
+    <div class="controls-bar">
+      <div class="segmented day-tabs" role="tablist" aria-label="选择日期">
+        <button type="button" class="seg-btn ${state.dayFilter === "all" ? "active" : ""}" data-day-filter="all">全部三天</button>
+        ${state.trip.days.map((d) => `
+          <button type="button" class="seg-btn ${state.dayFilter === d.id ? "active" : ""}" data-day-filter="${d.id}">
+            ${esc(d.date.slice(5).replace("-", "/"))} · ${esc(d.label.replace("Day ", "D"))}
+          </button>
+        `).join("")}
+      </div>
+
+      <div class="scenario-toggles">
+        <button type="button" class="toggle-chip ${state.rainMode ? "active" : ""}" data-action="toggle-rain">
+          ${state.rainMode ? ICONS.cloudRain : ICONS.sun}
+          <span>${state.rainMode ? "雨雪 B 计划" : "晴天方案"}</span>
+        </button>
+        <button type="button" class="toggle-chip ${state.noMuseumTicket ? "active-warn" : ""}" data-action="toggle-museum">
+          ${ICONS.ticket}
+          <span>${state.noMuseumTicket ? "省博无票平替" : "省博有票"}</span>
+        </button>
+      </div>
+    </div>
+
+    ${daysToShow.map((day) => {
+      const doneCnt = day.items.filter((i) => i.done).length;
+      return `
+        <section class="day-block" aria-label="${esc(day.label)}">
+          <div class="day-head">
+            <div>
+              <div class="day-title-line">
+                <h3 class="day-name">${esc(day.label)} · ${esc(day.weekday)}</h3>
+                <span class="day-date tabular">${esc(day.date)}</span>
+              </div>
+              <p class="day-summary">${esc(day.summary)}</p>
+            </div>
+            <span class="day-progress tabular">已完成 ${doneCnt}/${day.items.length}</span>
+          </div>
+
+          <ol class="timeline">
+            ${day.items.map((item, idx) => {
+              const useRain = state.rainMode && item.rainAlt;
+              const useNoTicket = state.noMuseumTicket && item.noTicketAlt;
+              const activeAlt = useRain ? item.rainAlt : (useNoTicket ? item.noTicketAlt : null);
+              const viewTitle = activeAlt ? activeAlt.title : item.title;
+              const viewLoc = activeAlt ? activeAlt.location : item.location;
+              const viewQuery = activeAlt ? activeAlt.mapQuery : (item.mapQuery || item.location);
+              const viewTransit = activeAlt ? activeAlt.transit : item.transit;
+              const viewNote = activeAlt ? activeAlt.note : item.note;
+              const viewWarn = activeAlt ? activeAlt.warning : item.warning;
+              const isEditing = state.editingItemId === item.id;
+
+              return `
+                <li class="timeline-item ${item.done ? "is-done" : ""} ${activeAlt ? "is-alt" : ""}">
+                  <button type="button" class="check-btn ${item.done ? "checked" : ""}"
+                    aria-label="标记完成：${esc(viewTitle)}"
+                    data-action="toggle-item" data-day-id="${esc(day.id)}" data-item-id="${esc(item.id)}">
+                    ${item.done ? ICONS.check : ""}
+                  </button>
+                  <div class="item-body">
+                    <div class="item-top">
+                      <div class="item-time-group">
+                        <span class="item-time">${esc(item.time)}</span>
+                        <span class="cat-pill ${esc(item.category)}">${esc(CATEGORY_LABELS[item.category] || "事项")}</span>
+                        ${activeAlt ? `<span class="alt-pill">${useRain ? "雨雪 B 计划" : "省博平替"}</span>` : ""}
+                      </div>
+                      <div class="item-actions">
+                        <button type="button" class="btn btn-icon btn-sm" title="上移" aria-label="上移"
+                          ${idx === 0 ? "disabled" : ""}
+                          data-action="move-item" data-dir="-1" data-day-id="${esc(day.id)}" data-item-id="${esc(item.id)}">${ICONS.up}</button>
+                        <button type="button" class="btn btn-icon btn-sm" title="下移" aria-label="下移"
+                          ${idx === day.items.length - 1 ? "disabled" : ""}
+                          data-action="move-item" data-dir="1" data-day-id="${esc(day.id)}" data-item-id="${esc(item.id)}">${ICONS.down}</button>
+                        <button type="button" class="btn btn-sm" data-action="edit-item" data-item-id="${esc(item.id)}">
+                          ${ICONS.edit}<span>${isEditing ? "收起" : "修改"}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <h4 class="item-title">${esc(viewTitle)}</h4>
+
+                    ${(viewLoc || viewTransit) ? `
+                      <div class="item-loc-row">
+                        ${viewLoc ? `
+                          <span class="item-loc-piece">
+                            ${ICONS.mapPin}
+                            <span>${esc(viewLoc)}</span>
+                            <a class="map-link" href="${amapUrl(viewQuery)}" target="_blank" rel="noopener noreferrer">
+                              ${ICONS.navArrow}<span>高德</span>
+                            </a>
+                          </span>
+                        ` : ""}
+                        ${viewTransit ? `<span class="item-loc-piece">${ICONS.train}<span>${esc(viewTransit)}</span></span>` : ""}
+                      </div>
+                    ` : ""}
+
+                    ${viewNote ? `<p class="item-note">${esc(viewNote)}</p>` : ""}
+
+                    ${viewWarn ? `
+                      <div class="item-warning">
+                        ${ICONS.alert}
+                        <span>${esc(viewWarn)}</span>
+                      </div>
+                    ` : ""}
+
+                    ${isEditing ? renderItemEditor(day.id, item) : ""}
+                  </div>
+                </li>
+              `;
+            }).join("")}
+          </ol>
+
+          <div class="day-foot">
+            ${state.addingDayId === day.id
+              ? `<div style="width:100%">${renderItemEditor(day.id, null)}</div>`
+              : `<button type="button" class="btn btn-sm" data-action="open-add-item" data-day-id="${esc(day.id)}">${ICONS.plus}<span>在 ${esc(day.label)} 新增一项行程</span></button>`}
+          </div>
+        </section>
+      `;
+    }).join("")}
+  `;
+}
+
+function renderChecklistView() {
+  const doneAlarms = state.trip.alarms.filter((a) => a.done).length;
+  const donePack = state.trip.packing.filter((p) => p.done).length;
+  return `
+    <header class="view-header">
+      <div>
+        <h2 class="view-title">已订凭证 · 抢票闹钟 · 打包核对</h2>
+        <p class="view-sub">酒店与舞剧均已锁定，剩余按时间轴设好闹钟逐一打勾即可。</p>
+      </div>
+      <button type="button" class="btn btn-primary" data-action="export-ics">
+        ${ICONS.bell}<span>一键导入 iPhone 日历（.ics）</span>
+      </button>
+    </header>
+
+    <section class="section-block">
+      <div class="section-head">
+        <h3 class="section-title">四大核心预订状态</h3>
+      </div>
+      <div class="booking-grid">
+        ${state.trip.bookings.map((b) => `
+          <article class="paper-card">
+            <div class="card-head">
+              <h4 class="card-title">${esc(b.title)}</h4>
+              <span class="status-badge ${esc(b.status)}">${esc(b.badge)}</span>
+            </div>
+            <p class="booking-spec">${esc(b.spec)}</p>
+            <p class="booking-price tabular">${esc(b.price)}</p>
+            <div class="item-loc-row" style="margin-top:8px;">
+              <span class="item-loc-piece">
+                ${ICONS.mapPin}<span>${esc(b.address)}</span>
+                <a class="map-link" href="${amapUrl(b.mapQuery)}" target="_blank" rel="noopener noreferrer">${ICONS.navArrow}高德</a>
+              </span>
+            </div>
+            <ul class="booking-notes">
+              ${b.notes.map((n) => `<li>${esc(n)}</li>`).join("")}
+            </ul>
+          </article>
+        `).join("")}
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="vault-card">
+        <div class="section-head">
+          <h3 class="section-title">本地私密凭证收纳（仅存你本机浏览器）</h3>
+          <span class="status-badge confirmed">永不上传 GitHub</span>
+        </div>
+        <p class="vault-notice">${ICONS.lock}<span>为防公网泄露，你的订单号、演出取票码和已购高铁座次只存在当前设备本地，也不会进入分享同步链接。</span></p>
+        <div class="form-grid">
+          <div class="field">
+            <label>城际酒店订单号</label>
+            <input data-vault="hotelOrder" value="${esc(state.vault.hotelOrder)}" placeholder="手动粘贴保存，仅本机可见" />
+          </div>
+          <div class="field">
+            <label>《永不消逝的电波》自助取票码</label>
+            <input data-vault="showPickupCode" value="${esc(state.vault.showPickupCode)}" placeholder="粘贴 12 位取票码，到大剧院直接翻看" />
+          </div>
+          <div class="field">
+            <label>1/1 去程高铁车次与车厢座位</label>
+            <input data-vault="trainGo" value="${esc(state.vault.trainGo)}" placeholder="抢到后记下：如 G6002 · 04车 06A" />
+          </div>
+          <div class="field">
+            <label>1/3 返程高铁车次与车厢座位</label>
+            <input data-vault="trainBack" value="${esc(state.vault.trainBack)}" placeholder="抢到后记下：如 G279 · 05车 12F" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="section-head">
+        <h3 class="section-title">抢票与预约时间红线（${doneAlarms}/${state.trip.alarms.length}）</h3>
+        <button type="button" class="btn btn-sm" data-action="export-ics">${ICONS.download}<span>下载 .ics 日历</span></button>
+      </div>
+      <ul class="check-list">
+        ${state.trip.alarms.map((a) => `
+          <li class="check-row ${a.done ? "is-done" : ""}">
+            <button type="button" class="check-btn ${a.done ? "checked" : ""}"
+              aria-label="勾选提醒：${esc(a.title)}"
+              data-action="toggle-alarm" data-alarm-id="${esc(a.id)}">
+              ${a.done ? ICONS.check : ""}
+            </button>
+            <div>
+              <div class="row-head">
+                <span class="row-title">${esc(a.title)}</span>
+                <span class="row-time-tag ${a.priority === "normal" ? "normal" : ""}">${esc(a.date)} · ${esc(a.time)}</span>
+              </div>
+              <div class="row-meta">${esc(a.channel)}</div>
+              <p class="row-detail">${esc(a.detail)}</p>
+            </div>
+          </li>
+        `).join("")}
+      </ul>
+    </section>
+
+    <section class="section-block">
+      <div class="section-head">
+        <h3 class="section-title">深圳人抗湿冷打包清单（${donePack}/${state.trip.packing.length}）</h3>
+      </div>
+      <ul class="check-list">
+        ${state.trip.packing.map((p) => `
+          <li class="check-row ${p.done ? "is-done" : ""}">
+            <button type="button" class="check-btn ${p.done ? "checked" : ""}"
+              aria-label="勾选物品：${esc(p.text)}"
+              data-action="toggle-pack" data-pack-id="${esc(p.id)}">
+              ${p.done ? ICONS.check : ""}
+            </button>
+            <div class="row-head">
+              <span class="row-title" style="font-weight:500;">
+                <span class="cat-pill" style="margin-right:8px;">${esc(p.group)}</span>${esc(p.text)}
+              </span>
+              <button type="button" class="btn btn-icon btn-sm" title="移除" aria-label="移除物品"
+                data-action="delete-pack" data-pack-id="${esc(p.id)}">${ICONS.trash}</button>
+            </div>
+          </li>
+        `).join("")}
+      </ul>
+      <form class="inline-add" data-form="add-pack">
+        <input name="text" placeholder="再补充一件要带的东西（回车添加）" required />
+        <button type="submit" class="btn btn-primary">${ICONS.plus}<span>添加</span></button>
+      </form>
+    </section>
+  `;
+}
+
+function renderFoodView() {
+  const categories = [
+    { key: "all", label: "全部" },
+    { key: "meal", label: "正餐湘菜" },
+    { key: "noodle", label: "清爽米粉" },
+    { key: "cafe", label: "咖啡茶饮烘焙" },
+    { key: "night", label: "无臭夜宵" }
+  ];
+  const picks = state.foodFilter === "all"
+    ? state.trip.food.picks
+    : state.trip.food.picks.filter((f) => f.category === state.foodFilter);
+
+  return `
+    <header class="view-header">
+      <div>
+        <h2 class="view-title">定制美食地图与避雷黑榜</h2>
+        <p class="view-sub">严格过滤生食/溏心蛋、大肥肉/重猪油、臭豆腐等发酵重味，全选自小红书 1,500+ 条真人评论交叉核验。</p>
+      </div>
+    </header>
+
+    <section class="section-block">
+      <div class="section-head">
+        <h3 class="section-title">进店点菜必防 6 大隐藏暗坑</h3>
+      </div>
+      <div class="traps-grid">
+        ${state.trip.food.sixTraps.map((t) => `
+          <article class="trap-item">
+            <h4 class="trap-title">${esc(t.title)}</h4>
+            <p class="trap-tip">${esc(t.tip)}</p>
+          </article>
+        `).join("")}
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="section-head">
+        <h3 class="section-title">红线严选好店（放心吃）</h3>
+        <div class="segmented" role="tablist" aria-label="筛选美食类别">
+          ${categories.map((c) => `
+            <button type="button" class="seg-btn ${state.foodFilter === c.key ? "active" : ""}" data-food-filter="${c.key}">${c.label}</button>
+          `).join("")}
+        </div>
+      </div>
+
+      <div class="food-list">
+        ${picks.map((f) => `
+          <article class="food-row">
+            <div class="food-head">
+              <h4 class="food-name">${esc(f.name)}<span class="food-area">${esc(f.area)}</span></h4>
+              <a class="btn btn-sm" href="${amapUrl(f.mapQuery)}" target="_blank" rel="noopener noreferrer">${ICONS.navArrow}<span>高德导航</span></a>
+            </div>
+            <div class="food-kv">
+              <div class="kv-line"><span class="kv-label ok">必点</span><span>${esc(f.mustOrder)}</span></div>
+              <div class="kv-line"><span class="kv-label no">避开</span><span>${esc(f.avoid)}</span></div>
+              <div class="kv-line"><span class="kv-label info">贴士</span><span>${esc(f.tip)}</span></div>
+            </div>
+          </article>
+        `).join("")}
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="section-head">
+        <h3 class="section-title">小红书实锤避雷黑名单（坚决不去）</h3>
+      </div>
+      <div class="blacklist-table">
+        ${state.trip.food.blacklist.map((b) => `
+          <div class="black-row">
+            <div class="black-name">${esc(b.name)}</div>
+            <div class="black-reason">${esc(b.reason)}</div>
+          </div>
+        `).join("")}
+      </div>
+    </section>
+  `;
+}
+
+function renderNotesView() {
+  return `
+    <header class="view-header">
+      <div>
+        <h2 class="view-title">随手记 · 调研依据 · 跨设备同步</h2>
+        <p class="view-sub">你在网页里做的所有修改都会自动保存在本机；换手机或同步给同行人用下方「生成同步链接」一键迁移。</p>
+      </div>
+    </header>
+
+    <section class="section-block">
+      <div class="paper-card">
+        <h3 class="section-title" style="margin-bottom:10px;">行程随手记（自动保存）</h3>
+        <textarea class="notes-area" data-notes placeholder="比如记下临时想去的小店、同行人忌口、天气变化提醒……">${esc(state.trip.quickNotes || "")}</textarea>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="paper-card">
+        <h3 class="section-title">跨设备同步与备份</h3>
+        <p class="view-sub" style="margin-top:4px;">分享链接与导出文件均<strong>不包含</strong>你的本地私密订单号/取票码，放心发给同行人。</p>
+        <div class="sync-actions">
+          <button type="button" class="btn btn-primary" data-action="make-share-link">${ICONS.share}<span>生成跨设备同步链接并复制</span></button>
+          <button type="button" class="btn" data-action="export-json">${ICONS.download}<span>导出 JSON 备份</span></button>
+          <label class="btn" style="cursor:pointer;">
+            <span>导入 JSON 备份</span>
+            <input type="file" accept="application/json" data-action="import-json" style="display:none;" />
+          </label>
+          <button type="button" class="btn btn-danger" data-action="reset-trip">${ICONS.refresh}<span>恢复初始方案</span></button>
+        </div>
+        ${state.shareLink ? `<div class="share-output">${esc(state.shareLink)}</div>` : ""}
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="section-head">
+        <h3 class="section-title">为什么这么排？4 条实锤调研定调</h3>
+      </div>
+      <div class="traps-grid">
+        ${state.trip.insights.map((ins) => `
+          <article class="paper-card">
+            <h4 class="card-title">${esc(ins.title)}</h4>
+            <p class="row-detail" style="margin-top:6px;">${esc(ins.detail)}</p>
+          </article>
+        `).join("")}
+      </div>
+    </section>
+  `;
+}
+
+function render() {
+  const app = document.getElementById("app");
+  if (!app) return;
+  let mainHtml = "";
+  if (state.tab === "itinerary") mainHtml = renderItineraryView();
+  else if (state.tab === "checklist") mainHtml = renderChecklistView();
+  else if (state.tab === "food") mainHtml = renderFoodView();
+  else mainHtml = renderNotesView();
+
+  app.innerHTML = `
+    ${renderSidebar()}
+    <main class="main-content">
+      ${renderSyncBanner()}
+      ${mainHtml}
+    </main>
+    ${renderMobileNav()}
+  `;
+}
+
+// 全局事件委托（单次绑定，零内存泄漏）
+const appEl = document.getElementById("app");
+
+appEl.addEventListener("click", (e) => {
+  const tabBtn = e.target.closest("[data-tab]");
+  if (tabBtn) {
+    state.tab = tabBtn.dataset.tab;
+    state.editingItemId = null;
+    state.addingDayId = null;
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  const dayFilterBtn = e.target.closest("[data-day-filter]");
+  if (dayFilterBtn) {
+    state.dayFilter = dayFilterBtn.dataset.dayFilter;
+    render();
+    return;
+  }
+
+  const foodFilterBtn = e.target.closest("[data-food-filter]");
+  if (foodFilterBtn) {
+    state.foodFilter = foodFilterBtn.dataset.foodFilter;
+    render();
+    return;
+  }
+
+  const actionEl = e.target.closest("[data-action]");
+  if (!actionEl) return;
+  const action = actionEl.dataset.action;
+
+  if (action === "toggle-rain") {
+    state.rainMode = !state.rainMode;
+    toast(state.rainMode ? "已切换为雨雪室内 B 计划" : "已切回晴天主方案");
+    render();
+    return;
+  }
+
+  if (action === "toggle-museum") {
+    state.noMuseumTicket = !state.noMuseumTicket;
+    toast(state.noMuseumTicket ? "已切换为省博无票平替方案" : "已切回湖南博物院主方案");
+    render();
+    return;
+  }
+
+  if (action === "toggle-item") {
+    const day = state.trip.days.find((d) => d.id === actionEl.dataset.dayId);
+    const item = day?.items.find((i) => i.id === actionEl.dataset.itemId);
+    if (item) {
+      item.done = !item.done;
+      saveTrip();
+      render();
+    }
+    return;
+  }
+
+  if (action === "move-item") {
+    const dir = Number(actionEl.dataset.dir);
+    const day = state.trip.days.find((d) => d.id === actionEl.dataset.dayId);
+    if (!day) return;
+    const idx = day.items.findIndex((i) => i.id === actionEl.dataset.itemId);
+    const target = idx + dir;
+    if (idx >= 0 && target >= 0 && target < day.items.length) {
+      const [moved] = day.items.splice(idx, 1);
+      day.items.splice(target, 0, moved);
+      saveTrip();
+      render();
+      toast("已调整行程顺序");
+    }
+    return;
+  }
+
+  if (action === "edit-item") {
+    const id = actionEl.dataset.itemId;
+    state.editingItemId = state.editingItemId === id ? null : id;
+    state.addingDayId = null;
+    render();
+    return;
+  }
+
+  if (action === "open-add-item") {
+    state.addingDayId = actionEl.dataset.dayId;
+    state.editingItemId = null;
+    render();
+    return;
+  }
+
+  if (action === "cancel-edit") {
+    state.editingItemId = null;
+    state.addingDayId = null;
+    render();
+    return;
+  }
+
+  if (action === "delete-item") {
+    if (!window.confirm("确定删除这项行程吗？")) return;
+    const day = state.trip.days.find((d) => d.id === actionEl.dataset.dayId);
+    if (day) {
+      day.items = day.items.filter((i) => i.id !== actionEl.dataset.itemId);
+      state.editingItemId = null;
+      saveTrip();
+      render();
+      toast("已删除该行程项");
+    }
+    return;
+  }
+
+  if (action === "toggle-alarm") {
+    const a = state.trip.alarms.find((x) => x.id === actionEl.dataset.alarmId);
+    if (a) {
+      a.done = !a.done;
+      saveTrip();
+      render();
+    }
+    return;
+  }
+
+  if (action === "toggle-pack") {
+    const p = state.trip.packing.find((x) => x.id === actionEl.dataset.packId);
+    if (p) {
+      p.done = !p.done;
+      saveTrip();
+      render();
+    }
+    return;
+  }
+
+  if (action === "delete-pack") {
+    state.trip.packing = state.trip.packing.filter((x) => x.id !== actionEl.dataset.packId);
+    saveTrip();
+    render();
+    toast("已移除打包项");
+    return;
+  }
+
+  if (action === "export-ics") {
+    downloadIcs(state.trip.alarms);
+    toast("已下载 .ics 日历文件，点开即可导入苹果/手机日历");
+    return;
+  }
+
+  if (action === "make-share-link") {
+    try {
+      const encoded = encodeSharePayload(state.trip);
+      const url = `${window.location.origin}${window.location.pathname}#sync=${encoded}`;
+      state.shareLink = url;
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(url).then(() => toast("跨设备同步链接已复制！")).catch(() => toast("已生成同步链接，请手动复制"));
+      } else {
+        toast("已生成同步链接，请手动复制");
+      }
+      render();
+    } catch {
+      toast("生成链接失败，请改用导出 JSON");
+    }
+    return;
+  }
+
+  if (action === "export-json") {
+    const blob = new Blob([JSON.stringify(state.trip, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "changsha-trip-2027-backup.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("已导出 JSON 备份");
+    return;
+  }
+
+  if (action === "reset-trip") {
+    if (!window.confirm("确定恢复为初始定稿行程吗？你在网页里修改过的行程会被重置（本地私密凭证不受影响）。")) return;
+    state.trip = deepClone(DEFAULT_TRIP_DATA);
+    state.shareLink = "";
+    saveTrip();
+    render();
+    toast("已恢复初始定稿行程");
+    return;
+  }
+
+  if (action === "apply-sync") {
+    if (state.pendingSyncData) {
+      state.trip = state.pendingSyncData;
+      state.pendingSyncData = null;
+      saveTrip();
+      history.replaceState(null, "", window.location.pathname);
+      render();
+      toast("已同步导入链接中的行程");
+    }
+    return;
+  }
+
+  if (action === "dismiss-sync") {
+    state.pendingSyncData = null;
+    history.replaceState(null, "", window.location.pathname);
+    render();
+  }
+});
+
+appEl.addEventListener("submit", (e) => {
+  const form = e.target.closest("[data-form]");
+  if (!form) return;
+  e.preventDefault();
+  const fd = new FormData(form);
+  const type = form.dataset.form;
+
+  if (type === "edit-item") {
+    const day = state.trip.days.find((d) => d.id === form.dataset.dayId);
+    const item = day?.items.find((i) => i.id === form.dataset.itemId);
+    if (item) {
+      item.time = String(fd.get("time") || "").trim();
+      item.category = String(fd.get("category") || "sight");
+      item.title = String(fd.get("title") || "").trim();
+      item.location = String(fd.get("location") || "").trim();
+      item.mapQuery = item.location;
+      item.transit = String(fd.get("transit") || "").trim();
+      item.note = String(fd.get("note") || "").trim();
+      item.warning = String(fd.get("warning") || "").trim();
+      state.editingItemId = null;
+      saveTrip();
+      render();
+      toast("行程已保存");
+    }
+    return;
+  }
+
+  if (type === "add-item") {
+    const day = state.trip.days.find((d) => d.id === form.dataset.dayId);
+    if (day) {
+      const loc = String(fd.get("location") || "").trim();
+      day.items.push({
+        id: `custom-${Date.now()}`,
+        time: String(fd.get("time") || "").trim(),
+        category: String(fd.get("category") || "sight"),
+        title: String(fd.get("title") || "").trim(),
+        location: loc,
+        mapQuery: loc,
+        transit: String(fd.get("transit") || "").trim(),
+        note: String(fd.get("note") || "").trim(),
+        warning: String(fd.get("warning") || "").trim(),
+        done: false
+      });
+      state.addingDayId = null;
+      saveTrip();
+      render();
+      toast(`已添加到 ${day.label}`);
+    }
+    return;
+  }
+
+  if (type === "add-pack") {
+    const text = String(fd.get("text") || "").trim();
+    if (text) {
+      state.trip.packing.push({
+        id: `pk-${Date.now()}`,
+        group: "自添项",
+        text,
+        done: false
+      });
+      saveTrip();
+      render();
+      toast("已添加到打包清单");
+    }
+  }
+});
+
+appEl.addEventListener("input", (e) => {
+  const vaultInput = e.target.closest("[data-vault]");
+  if (vaultInput) {
+    state.vault[vaultInput.dataset.vault] = vaultInput.value;
+    saveVault();
+    return;
+  }
+  const notesEl = e.target.closest("[data-notes]");
+  if (notesEl) {
+    state.trip.quickNotes = notesEl.value;
+    saveTrip();
+  }
+});
+
+appEl.addEventListener("change", (e) => {
+  const imp = e.target.closest('[data-action="import-json"]');
+  if (!imp || !imp.files?.[0]) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ""));
+      if (!parsed || !Array.isArray(parsed.days)) throw new Error("invalid");
+      state.trip = parsed;
+      saveTrip();
+      render();
+      toast("已成功导入 JSON 备份");
+    } catch {
+      toast("文件格式无效，请选择本工具导出的 JSON");
+    }
+  };
+  reader.readAsText(imp.files[0]);
+});
+
+render();
