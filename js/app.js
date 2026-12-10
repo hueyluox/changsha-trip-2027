@@ -2,7 +2,8 @@ import { DEFAULT_TRIP_DATA } from "./trip-data.js";
 import { downloadIcs } from "./ics.js";
 import { renderCartoonMap } from "./cartoon-map.js";
 
-const STORAGE_KEY = "changsha_trip_2027_v4";
+const STORAGE_KEY = "changsha_trip_2027_v5";
+const LEGACY_STORAGE_KEY = "changsha_trip_2027_v4";
 const VAULT_KEY = "changsha_trip_2027_private_vault_v1";
 
 const CATEGORY_LABELS = {
@@ -89,10 +90,26 @@ function decodeSharePayload(str) {
 function loadTrip() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return deepClone(DEFAULT_TRIP_DATA);
-    const parsed = JSON.parse(raw);
-    if (!parsed || !Array.isArray(parsed.days)) return deepClone(DEFAULT_TRIP_DATA);
-    return parsed;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.days)) return parsed;
+    }
+    const fresh = deepClone(DEFAULT_TRIP_DATA);
+    // 升级版本时平滑保留用户已勾选状态与随手记，不丢失个人操作
+    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacyRaw) {
+      const old = JSON.parse(legacyRaw);
+      if (old && typeof old === "object") {
+        if (typeof old.quickNotes === "string") fresh.quickNotes = old.quickNotes;
+        const doneAlarms = new Set((old.alarms || []).filter((a) => a.done).map((a) => a.id));
+        fresh.alarms.forEach((a) => { if (doneAlarms.has(a.id)) a.done = true; });
+        const donePacks = new Set((old.packing || []).filter((p) => p.done).map((p) => p.id));
+        fresh.packing.forEach((p) => { if (donePacks.has(p.id)) p.done = true; });
+        const doneItems = new Set((old.days || []).flatMap((d) => d.items || []).filter((i) => i.done).map((i) => i.id));
+        fresh.days.forEach((d) => d.items.forEach((i) => { if (doneItems.has(i.id)) i.done = true; }));
+      }
+    }
+    return fresh;
   } catch {
     return deepClone(DEFAULT_TRIP_DATA);
   }
@@ -257,7 +274,7 @@ function renderDesktopSidebar() {
         ${renderNavBtn("itinerary", ICONS.calendar, "三日行程", stats.items)}
         ${renderNavBtn("map", ICONS.map, "卡通路线图", "10 地标")}
         ${renderNavBtn("checklist", ICONS.checkSquare, "核对与抢票", stats.pendingAlarms > 0 ? `待办 ${stats.pendingAlarms}` : "已齐")}
-        ${renderNavBtn("food", ICONS.utensils, "吃喝玩乐门店", `${state.trip.food.picks.length} 店`)}
+        ${renderNavBtn("food", ICONS.utensils, "吃逛与伴手礼", `${state.trip.food.picks.length} 项`)}
         ${renderNavBtn("notes", ICONS.book, "笔记与同步", "本地")}
       </nav>
 
@@ -703,6 +720,7 @@ function renderChecklistView() {
 function renderFoodView() {
   const categories = [
     { key: "all", label: "全部" },
+    { key: "gift", label: "伴手礼" },
     { key: "spa", label: "具体足浴" },
     { key: "shop", label: "顺路好店" },
     { key: "delivery", label: "夜宵外卖" },
@@ -715,6 +733,7 @@ function renderFoodView() {
     : state.trip.food.picks.filter((f) => f.category === state.foodFilter);
 
   const labelMap = {
+    gift: { ok: "带啥", no: "注意" },
     spa: { ok: "项目", no: "注意" },
     shop: { ok: "看点", no: "注意" },
     delivery: { ok: "必点", no: "避开" },
@@ -726,8 +745,8 @@ function renderFoodView() {
   return `
     <header class="view-header">
       <div>
-        <h2 class="view-title">吃喝玩乐 · 具体门店与夜宵外卖</h2>
-        <p class="view-sub">含酒店同街足浴旗舰店、顺路宝藏小店、可直送酒店的夜宵外卖与严选餐厅，全带高德一键导航。</p>
+        <h2 class="view-title">吃喝玩乐 · 伴手礼与具体门店</h2>
+        <p class="view-sub">含纯长沙线下限定伴手礼（深圳无店、淘宝买不到）、酒店同街足浴、顺路好店与夜宵外卖，全带高德一键导航。</p>
       </div>
     </header>
 
