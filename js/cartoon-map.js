@@ -6,14 +6,14 @@ export const MAP_NODES = {
     x: 478,
     y: 196,
     shortName: "城际酒店",
-    subName: "⭐ 大本营",
-    fullName: "长沙芙蓉中路古开福寺江景城际酒店",
-    area: "河东 · 1 号线开福寺站（步 8 min）",
+    subName: "⭐ 大本营 · 同街颐而康",
+    fullName: "长沙芙蓉中路古开福寺江景城际酒店（88 号）",
+    area: "河东 · 1 号线开福寺站（步 8 min）· 距颐而康华创旗舰 5 min",
     days: ["day-1", "day-2", "day-3"],
-    summary: "已锁定 2 晚高空景观大床房（含双早+每日外带咖啡+迷你吧），1 站双年展、打车 8 min 到省博、3 站五一。",
-    tip: "1/1 中午到站先存行李，15:00 后再优雅办入住；1/3 退房先存包再逛。",
+    summary: "已锁 2 晚高空景观房（含双早+每日咖啡+迷你吧）；同条芙蓉中路 109 号就是颐而康 1,500㎡ 森林负氧离子旗舰店，晚上按脚回房点夜宵外卖极爽。",
+    tip: "1/1 中午到站先存行李，15:00 后优雅入住；1/3 退房先存包再逛。",
     mapQuery: "长沙芙蓉中路古开福寺江景城际酒店",
-    jumpItemId: "d1-2"
+    jumpItemId: "d1-8"
   },
   binjiang: {
     id: "binjiang",
@@ -33,13 +33,13 @@ export const MAP_NODES = {
     id: "museum",
     x: 610,
     y: 236,
-    shortName: "省博 · 田小狗",
+    shortName: "省博 · 西园北里",
     subName: "D2 午间核心",
-    fullName: "湖南博物院 & 田小狗的饭店（富兴店）",
+    fullName: "湖南博物院 & 田小狗（富兴店）& 西园北里",
     area: "河东 · 东风路 / 富兴时代（距酒店打车 8 min）",
     days: ["day-2"],
-    summary: "11:15 先凭押金预约吃田小狗招牌黑羊肉免排队，12:30 精准卡饭点进湖南博物院看马王堆辛追夫人避开旅行团。",
-    tip: "必带二代身份证原件；14:00 蹭官方免费志愿讲解；顺路逛西园北里。",
+    summary: "11:15 凭押金预约吃田小狗黑羊肉，12:30 精华速通省博马王堆（1h45m），14:25 起步价逛西园北里「不过咖啡 / 有当无茶器 / 如晤西点」。",
+    tip: "必带二代身份证原件；西园北里小店多下午营业，14:30 去刚好全开。",
     mapQuery: "湖南博物院 长沙",
     jumpItemId: "d2-4"
   },
@@ -49,26 +49,26 @@ export const MAP_NODES = {
     y: 356,
     shortName: "芙蓉 · 苏家巷",
     subName: "D1 晚 & D3 午",
-    fullName: "芙蓉广场冇味 / 湘在光脑壳 / 苏家巷三巷",
+    fullName: "冇味 / 湘在光脑壳 / 苏家巷 Deeper 香氛三巷",
     area: "河东 · 1/2 号线核心外围（距酒店 3 站）",
     days: ["day-1", "day-3"],
-    summary: "D1 晚吃冇味湘潭菜（辣白菜牛肉），D3 午吃湘在光脑壳（基围虾+牛百叶）并连逛苏家巷→白果园→丰盈西里买失眠面包手信。",
+    summary: "D1 晚吃冇味（辣白菜牛肉），D2/D3 逛苏家巷「Deeper」沙龙香氛买手店 → 白果园 → 丰盈西里，吃湘在光脑壳并买失眠面包手信。",
     tip: "冇味 17:00 远程取号并拒收赠的臭豆腐；避开已冷清的潮宗街和太平街美食城。",
-    mapQuery: "冇味湘潭菜 世贸店 长沙",
-    jumpItemId: "d1-6"
+    mapQuery: "苏家巷 长沙",
+    jumpItemId: "d1-7"
   },
   dufu: {
     id: "dufu",
     x: 446,
     y: 432,
-    shortName: "杜甫江阁",
-    subName: "D1 18:00 亮灯",
-    fullName: "杜甫江阁马路对面亮灯机位",
-    area: "湘江东岸 · 湘江中路",
+    shortName: "油脂厂 · 江阁",
+    subName: "D1 15:35–18:15",
+    fullName: "长沙油脂厂·1936 + 碧湘楚巷 + 杜甫江阁亮灯",
+    area: "湘江东岸 · 湘江中路（三地步行串联）",
     days: ["day-1"],
-    summary: "17:50 站好马路对面机位，18:00 整点免费拍下唐风飞檐亮灯全景大片，拍完 15 分钟即撤不吹冷风。",
-    tip: "不用花 ¥48–58 登阁；风小可顺步 5 分钟看隔壁碧湘楚巷/油脂厂。",
-    mapQuery: "杜甫江阁 长沙",
+    summary: "15:35 先逛油脂厂 1936（此刻巨型油罐咖啡、2Walk、YOU Market 艺术商店）+ 2026 新开碧湘楚巷，17:50 顺步到江阁马路对面拍 18:00 整点亮灯！",
+    tip: "无缝衔接洋湖快逛，绝不干等天黑；不用花钱登江阁。",
+    mapQuery: "长沙油脂厂1936",
     jumpItemId: "d1-5"
   },
   south: {
@@ -132,11 +132,11 @@ export const MAP_NODES = {
     x: 248,
     y: 536,
     shortName: "洋湖双馆",
-    subName: "D1 下午暖气看展",
-    fullName: "李自健美术馆 & 谢子龙影像艺术馆",
+    subName: "D1 1h15m 快逛",
+    fullName: "李自健美术馆 & 谢子龙影像艺术馆（快逛版）",
     area: "河西南 · 洋湖湿地片区",
     days: ["day-1"],
-    summary: "主力 2 小时看暖和治愈的免费李自健美术馆；16:25 隔草坪走 3 分钟拍谢子龙清水混凝土斜阳外立面 + 免费《马·相》展。",
+    summary: "配合快节奏逛展：李自健美术馆精逛 45–50 分钟 + 步行 3 分钟拍谢子龙清水混凝土外立面与免费《马·相》展 20 分钟即撤，马上转场油脂厂 1936。",
     tip: "不买谢子龙 ¥60–70 付费通票，别背大双肩包避开强制寄存。",
     mapQuery: "李自健美术馆 长沙",
     jumpItemId: "d1-4"
@@ -506,11 +506,16 @@ export function renderCartoonMap({ activeDay = "all", selectedNodeId = "hotel", 
                     </g>
                   ` : ""}
                   <g transform="translate(0, 26)">
-                    <rect x="-44" y="-10" width="88" height="21" rx="7"
-                      fill="${isSelected ? "#1C1B19" : "#FCFBF8"}"
-                      stroke="${isSelected ? "#1C1B19" : "#D6CEBF"}" stroke-width="1.1"/>
-                    <text x="0" y="4.5" text-anchor="middle" font-size="11.5" font-weight="700"
-                      fill="${isSelected ? "#FCFBF8" : "#1C1B19"}">${node.shortName}</text>
+                    ${(() => {
+                      const tagW = Math.max(78, node.shortName.length * 12 + 18);
+                      return `
+                        <rect x="${(-tagW / 2).toFixed(1)}" y="-10" width="${tagW.toFixed(1)}" height="21" rx="7"
+                          fill="${isSelected ? "#1C1B19" : "#FCFBF8"}"
+                          stroke="${isSelected ? "#1C1B19" : "#D6CEBF"}" stroke-width="1.1"/>
+                        <text x="0" y="4.5" text-anchor="middle" font-size="11.5" font-weight="700"
+                          fill="${isSelected ? "#FCFBF8" : "#1C1B19"}">${node.shortName}</text>
+                      `;
+                    })()}
                   </g>
                 </g>
               `;

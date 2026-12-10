@@ -620,6 +620,12 @@ button.hero-pill:hover {
   border-radius: var(--radius-md);
   border: 1px solid var(--line);
   max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.segmented::-webkit-scrollbar {
+  display: none;
 }
 
 .seg-btn {
@@ -1709,9 +1715,10 @@ button.hero-pill:hover {
 }
 
 .food-area {
+  display: block;
   font-size: 0.78rem;
   color: var(--ink-muted);
-  margin-left: 6px;
+  margin: 2px 0 0;
   font-weight: 400;
 }
 

@@ -2,7 +2,7 @@ import { DEFAULT_TRIP_DATA } from "./trip-data.js";
 import { downloadIcs } from "./ics.js";
 import { renderCartoonMap } from "./cartoon-map.js";
 
-const STORAGE_KEY = "changsha_trip_2027_v1";
+const STORAGE_KEY = "changsha_trip_2027_v2";
 const VAULT_KEY = "changsha_trip_2027_private_vault_v1";
 
 const CATEGORY_LABELS = {
@@ -245,7 +245,7 @@ function renderDesktopSidebar() {
         ${renderNavBtn("itinerary", ICONS.calendar, "三日行程", stats.items)}
         ${renderNavBtn("map", ICONS.map, "卡通路线图", "10 地标")}
         ${renderNavBtn("checklist", ICONS.checkSquare, "核对与抢票", stats.pendingAlarms > 0 ? `待办 ${stats.pendingAlarms}` : "已齐")}
-        ${renderNavBtn("food", ICONS.utensils, "美食与避雷", `${state.trip.food.picks.length} 家`)}
+        ${renderNavBtn("food", ICONS.utensils, "吃喝玩乐门店", `${state.trip.food.picks.length} 店`)}
         ${renderNavBtn("notes", ICONS.book, "笔记与同步", "本地")}
       </nav>
 
@@ -284,7 +284,7 @@ function renderMobileNav() {
     { key: "itinerary", icon: ICONS.calendar, label: "行程" },
     { key: "map", icon: ICONS.map, label: "卡通地图" },
     { key: "checklist", icon: ICONS.checkSquare, label: "核对" },
-    { key: "food", icon: ICONS.utensils, label: "美食" }
+    { key: "food", icon: ICONS.utensils, label: "吃逛" }
   ];
   return `
     <div class="mobile-nav-wrap">
@@ -691,41 +691,38 @@ function renderChecklistView() {
 function renderFoodView() {
   const categories = [
     { key: "all", label: "全部" },
+    { key: "spa", label: "具体足浴" },
+    { key: "shop", label: "顺路好店" },
+    { key: "delivery", label: "夜宵外卖" },
     { key: "meal", label: "正餐湘菜" },
     { key: "noodle", label: "清爽米粉" },
-    { key: "cafe", label: "咖啡茶饮" },
-    { key: "night", label: "无臭夜宵" }
+    { key: "cafe", label: "咖啡烘焙" }
   ];
   const picks = state.foodFilter === "all"
     ? state.trip.food.picks
     : state.trip.food.picks.filter((f) => f.category === state.foodFilter);
 
+  const labelMap = {
+    spa: { ok: "项目", no: "注意" },
+    shop: { ok: "看点", no: "注意" },
+    delivery: { ok: "必点", no: "避开" },
+    meal: { ok: "必点", no: "避开" },
+    noodle: { ok: "必点", no: "避开" },
+    cafe: { ok: "必点", no: "避开" }
+  };
+
   return `
     <header class="view-header">
       <div>
-        <h2 class="view-title">定制美食地图与避雷</h2>
-        <p class="view-sub">严避生食/溏心、大肥肉/重猪油、臭豆腐，全部经小红书 1,500+ 条真人评论核验。</p>
+        <h2 class="view-title">吃喝玩乐 · 具体门店与夜宵外卖</h2>
+        <p class="view-sub">含酒店同街足浴旗舰店、顺路宝藏小店、可直送酒店的夜宵外卖与严选餐厅，全带高德一键导航。</p>
       </div>
     </header>
 
     <section class="section-block">
       <div class="section-head">
-        <h3 class="section-title">进店必防 6 大隐藏暗坑</h3>
-      </div>
-      <div class="traps-grid">
-        ${state.trip.food.sixTraps.map((t) => `
-          <article class="trap-item">
-            <h4 class="trap-title">${esc(t.title)}</h4>
-            <p class="trap-tip">${esc(t.tip)}</p>
-          </article>
-        `).join("")}
-      </div>
-    </section>
-
-    <section class="section-block">
-      <div class="section-head">
-        <h3 class="section-title">红线严选好店</h3>
-        <div class="segmented food-tabs" role="tablist" aria-label="筛选美食类别">
+        <h3 class="section-title">严选具体门店（${picks.length}）</h3>
+        <div class="segmented food-tabs" role="tablist" aria-label="筛选门店类别">
           ${categories.map((c) => `
             <button type="button" class="seg-btn ${state.foodFilter === c.key ? "active" : ""}" data-food-filter="${c.key}">${c.label}</button>
           `).join("")}
@@ -733,19 +730,22 @@ function renderFoodView() {
       </div>
 
       <div class="food-list">
-        ${picks.map((f) => `
-          <article class="food-row">
-            <div class="food-head">
-              <h4 class="food-name">${esc(f.name)}<span class="food-area">${esc(f.area)}</span></h4>
-              <a class="map-link" href="${amapUrl(f.mapQuery)}" target="_blank" rel="noopener noreferrer">${ICONS.navArrow}<span>高德导航</span></a>
-            </div>
-            <div class="food-kv">
-              <div class="kv-line"><span class="kv-label ok">必点</span><span>${esc(f.mustOrder)}</span></div>
-              <div class="kv-line"><span class="kv-label no">避开</span><span>${esc(f.avoid)}</span></div>
-              <div class="kv-line"><span class="kv-label info">贴士</span><span>${esc(f.tip)}</span></div>
-            </div>
-          </article>
-        `).join("")}
+        ${picks.map((f) => {
+          const lm = labelMap[f.category] || { ok: "必点", no: "避开" };
+          return `
+            <article class="food-row">
+              <div class="food-head">
+                <h4 class="food-name">${esc(f.name)}<span class="food-area">${esc(f.area)}</span></h4>
+                <a class="map-link" href="${amapUrl(f.mapQuery)}" target="_blank" rel="noopener noreferrer">${ICONS.navArrow}<span>高德导航</span></a>
+              </div>
+              <div class="food-kv">
+                <div class="kv-line"><span class="kv-label ok">${lm.ok}</span><span>${esc(f.mustOrder)}</span></div>
+                <div class="kv-line"><span class="kv-label no">${lm.no}</span><span>${esc(f.avoid)}</span></div>
+                <div class="kv-line"><span class="kv-label info">贴士</span><span>${esc(f.tip)}</span></div>
+              </div>
+            </article>
+          `;
+        }).join("")}
       </div>
     </section>
 
