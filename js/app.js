@@ -2,7 +2,7 @@ import { DEFAULT_TRIP_DATA } from "./trip-data.js";
 import { downloadIcs } from "./ics.js";
 import { renderCartoonMap } from "./cartoon-map.js";
 
-const STORAGE_KEY = "changsha_trip_2027_v3";
+const STORAGE_KEY = "changsha_trip_2027_v4";
 const VAULT_KEY = "changsha_trip_2027_private_vault_v1";
 
 const CATEGORY_LABELS = {
@@ -51,6 +51,18 @@ function esc(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+// 把带 \n 的多行文本渲染成有呼吸感的短句列表（彻底告别大段字墙）
+function renderBulletLines(text, cls = "note-lines") {
+  const lines = String(text ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  if (!lines.length) return "";
+  if (lines.length === 1) return `<p class="${cls}-single">${esc(lines[0])}</p>`;
+  return `<ul class="${cls}">${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
+}
+
+function renderBreakLines(text) {
+  return String(text ?? "").split(/\r?\n/).map((s) => esc(s.trim())).filter(Boolean).join("<br/>");
 }
 
 function amapUrl(query) {
@@ -438,7 +450,7 @@ function renderItineraryView() {
                 <h3 class="day-name">${esc(day.label)} · ${esc(day.weekday)}</h3>
                 <span class="day-date tabular">${esc(day.date)}</span>
               </div>
-              <p class="day-summary">${esc(day.summary)}</p>
+              <div class="day-summary">${renderBreakLines(day.summary)}</div>
             </div>
             <div class="day-head-right">
               <button type="button" class="btn btn-sm" data-action="open-map" data-map-day="${esc(day.id)}">${ICONS.map}<span>本日路线</span></button>
@@ -505,12 +517,12 @@ function renderItineraryView() {
                       </div>
                     ` : ""}
 
-                    ${viewNote ? `<p class="item-note">${esc(viewNote)}</p>` : ""}
+                    ${viewNote ? `<div class="item-note">${renderBulletLines(viewNote, "note-lines")}</div>` : ""}
 
                     ${viewWarn ? `
                       <div class="item-warning">
                         ${ICONS.alert}
-                        <span>${esc(viewWarn)}</span>
+                        <div>${renderBreakLines(viewWarn)}</div>
                       </div>
                     ` : ""}
 
@@ -588,7 +600,7 @@ function renderChecklistView() {
               <h4 class="card-title">${esc(b.title)}</h4>
               <span class="status-badge ${esc(b.status)}">${esc(b.badge)}</span>
             </div>
-            <p class="booking-spec">${esc(b.spec)}</p>
+            <p class="booking-spec">${renderBreakLines(b.spec)}</p>
             <p class="booking-price tabular">${esc(b.price)}</p>
             <div class="item-loc-row" style="margin-top:8px;">
               <span class="item-loc-piece">
@@ -651,7 +663,7 @@ function renderChecklistView() {
                 <span class="row-time-tag ${a.priority === "normal" ? "normal" : ""}">${esc(a.date)} · ${esc(a.time)}</span>
               </div>
               <div class="row-meta">${esc(a.channel)}</div>
-              <p class="row-detail">${esc(a.detail)}</p>
+              <div class="row-detail">${renderBulletLines(a.detail, "note-lines")}</div>
             </div>
           </li>
         `).join("")}
@@ -739,9 +751,9 @@ function renderFoodView() {
                 <a class="map-link" href="${amapUrl(f.mapQuery)}" target="_blank" rel="noopener noreferrer">${ICONS.navArrow}<span>高德导航</span></a>
               </div>
               <div class="food-kv">
-                <div class="kv-line"><span class="kv-label ok">${lm.ok}</span><span>${esc(f.mustOrder)}</span></div>
-                <div class="kv-line"><span class="kv-label no">${lm.no}</span><span>${esc(f.avoid)}</span></div>
-                <div class="kv-line"><span class="kv-label info">贴士</span><span>${esc(f.tip)}</span></div>
+                <div class="kv-line"><span class="kv-label ok">${lm.ok}</span><div class="kv-val">${renderBulletLines(f.mustOrder, "kv-lines")}</div></div>
+                <div class="kv-line"><span class="kv-label no">${lm.no}</span><div class="kv-val">${renderBulletLines(f.avoid, "kv-lines")}</div></div>
+                <div class="kv-line"><span class="kv-label info">贴士</span><div class="kv-val">${renderBulletLines(f.tip, "kv-lines")}</div></div>
               </div>
             </article>
           `;
