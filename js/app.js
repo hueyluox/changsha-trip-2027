@@ -1,5 +1,6 @@
 import { DEFAULT_TRIP_DATA } from "./trip-data.js";
 import { downloadIcs } from "./ics.js";
+import { renderCartoonMap } from "./cartoon-map.js";
 
 const STORAGE_KEY = "changsha_trip_2027_v1";
 const VAULT_KEY = "changsha_trip_2027_private_vault_v1";
@@ -15,6 +16,7 @@ const CATEGORY_LABELS = {
 
 const ICONS = {
   calendar: `<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
+  map: `<svg class="icon" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><path d="M9 3v15M15 6v15"/></svg>`,
   checkSquare: `<svg class="icon" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`,
   utensils: `<svg class="icon" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>`,
   book: `<svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
@@ -87,29 +89,31 @@ function loadTrip() {
 function loadVault() {
   try {
     const raw = localStorage.getItem(VAULT_KEY);
-    if (!raw) return { hotelOrder: "", showOrder: "", showPickupCode: "", trainGo: "", trainBack: "" };
-    return { hotelOrder: "", showOrder: "", showPickupCode: "", trainGo: "", trainBack: "", ...JSON.parse(raw) };
+    if (!raw) return { hotelOrder: "", showPickupCode: "", trainGo: "", trainBack: "" };
+    return { hotelOrder: "", showPickupCode: "", trainGo: "", trainBack: "", ...JSON.parse(raw) };
   } catch {
-    return { hotelOrder: "", showOrder: "", showPickupCode: "", trainGo: "", trainBack: "" };
+    return { hotelOrder: "", showPickupCode: "", trainGo: "", trainBack: "" };
   }
 }
 
 const state = {
   trip: loadTrip(),
   vault: loadVault(),
-  tab: "itinerary", // itinerary | checklist | food | notes
+  tab: "itinerary", // itinerary | map | checklist | food | notes
   dayFilter: "all", // all | day-1 | day-2 | day-3
+  mapDay: "day-1", // all | day-1 | day-2 | day-3
+  selectedMapNode: "hotel",
+  editMode: false, // 平时纯净杂志浏览态；打开后才展示调序/修改/新增按钮
   rainMode: false,
   noMuseumTicket: false,
-  foodFilter: "all", // all | meal | noodle | cafe | night
+  foodFilter: "all",
   editingItemId: null,
   addingDayId: null,
-  addingAlarm: false,
+  flashItemId: null,
   shareLink: "",
   pendingSyncData: null
 };
 
-// 检测 URL 是否带有跨设备同步参数
 (function checkSyncHash() {
   const hash = window.location.hash || "";
   if (hash.startsWith("#sync=")) {
@@ -119,7 +123,7 @@ const state = {
         state.pendingSyncData = incoming;
       }
     } catch {
-      // 忽略无效分享串
+      // 忽略无效串
     }
   }
 })();
@@ -176,7 +180,7 @@ function getNextUrgentNotice() {
     urgent: false,
     label: daysLeft > 0 ? `距出发还有 ${daysLeft} 天` : "祝长沙旅途愉快",
     time: "1/1 – 1/3",
-    text: "行前核心预约与抢票均已核对完成"
+    text: "行前抢票与预约均已核对完成"
   };
 }
 
@@ -184,34 +188,68 @@ function countStats() {
   const allItems = state.trip.days.flatMap((d) => d.items);
   const doneItems = allItems.filter((i) => i.done).length;
   const doneAlarms = state.trip.alarms.filter((a) => a.done).length;
-  const donePacking = state.trip.packing.filter((p) => p.done).length;
   return {
     items: `${doneItems}/${allItems.length}`,
-    checks: `${doneAlarms + donePacking}/${state.trip.alarms.length + state.trip.packing.length}`,
     pendingAlarms: state.trip.alarms.length - doneAlarms
   };
 }
 
-function renderSidebar() {
+function renderHero() {
+  const notice = getNextUrgentNotice();
+  const compactMobile = state.tab !== "itinerary";
+  return `
+    <header class="hero-banner ${compactMobile ? "mobile-compact" : ""}">
+      <img class="hero-img" src="assets/hero-changsha.jpg" alt="冬日长沙湘江、杜甫江阁、橘子洲与梅溪湖水彩插画" />
+      <div class="hero-scrim" aria-hidden="true"></div>
+
+      <div class="hero-top-actions">
+        <span class="hero-pill">${ICONS.cloudRain}<span>1–10°C 湿冷</span></span>
+        <button type="button" class="hero-pill" data-tab="notes">
+          ${ICONS.share}<span>笔记与备份</span>
+        </button>
+      </div>
+
+      <div class="hero-content">
+        <div class="hero-title-group">
+          <div class="seal" aria-hidden="true">湘</div>
+          <div>
+            <h1 class="hero-title">${esc(state.trip.meta.title)}</h1>
+            <p class="hero-sub">${esc(state.trip.meta.dateRange)} · 深圳高铁 ⇄ 长沙</p>
+          </div>
+        </div>
+        <div class="hero-badges">
+          <span class="hero-pill">${ICONS.mapPin}<span>住 · 开福寺江景城际</span></span>
+          <span class="hero-pill">${ICONS.ticket}<span>1/2 晚 · 舞剧《电波》</span></span>
+        </div>
+      </div>
+    </header>
+
+    ${!compactMobile ? `
+      <button type="button" class="mobile-urgent-strip" data-tab="checklist">
+        <span class="urgent-left">
+          <span class="urgent-dot" style="${notice.urgent ? "" : "background:var(--pine)"}"></span>
+          <span class="urgent-text">${esc(notice.text)}</span>
+        </span>
+        <span class="urgent-time tabular">${esc(notice.time)}</span>
+      </button>
+    ` : ""}
+  `;
+}
+
+function renderDesktopSidebar() {
   const notice = getNextUrgentNotice();
   const stats = countStats();
   return `
-    <aside class="sidebar">
-      <section class="brand-panel">
-        <div class="brand-top">
-          <div>
-            <h1 class="brand-title">${esc(state.trip.meta.title)}</h1>
-            <p class="brand-meta tabular">${esc(state.trip.meta.dateRange)}</p>
-          </div>
-          <div class="seal" aria-hidden="true">湘</div>
-        </div>
+    <aside class="desktop-sidebar">
+      <nav class="desktop-nav" aria-label="主导航">
+        ${renderNavBtn("itinerary", ICONS.calendar, "三日行程", stats.items)}
+        ${renderNavBtn("map", ICONS.map, "卡通路线图", "10 地标")}
+        ${renderNavBtn("checklist", ICONS.checkSquare, "核对与抢票", stats.pendingAlarms > 0 ? `待办 ${stats.pendingAlarms}` : "已齐")}
+        ${renderNavBtn("food", ICONS.utensils, "美食与避雷", `${state.trip.food.picks.length} 家`)}
+        ${renderNavBtn("notes", ICONS.book, "笔记与同步", "本地")}
+      </nav>
 
-        <div class="brand-facts">
-          <div class="fact-row">${ICONS.train}<span>${esc(state.trip.meta.route)}</span></div>
-          <div class="fact-row">${ICONS.cloudRain}<span>${esc(state.trip.meta.weatherSummary)}</span></div>
-          <div class="fact-row">${ICONS.mapPin}<span>住：开福寺江景城际（1 号线）</span></div>
-        </div>
-
+      <div class="sidebar-card">
         <div class="countdown-box ${notice.urgent ? "" : "calm"}">
           <div class="countdown-head">
             <span>${esc(notice.label)}</span>
@@ -219,16 +257,9 @@ function renderSidebar() {
           </div>
           <div>${esc(notice.text)}</div>
         </div>
-      </section>
+      </div>
 
-      <nav class="desktop-nav" aria-label="主导航">
-        ${renderNavBtn("itinerary", ICONS.calendar, "三日行程", stats.items)}
-        ${renderNavBtn("checklist", ICONS.checkSquare, "核对与抢票", stats.pendingAlarms > 0 ? `待办 ${stats.pendingAlarms}` : "已齐")}
-        ${renderNavBtn("food", ICONS.utensils, "美食与避雷", `${state.trip.food.picks.length} 家`)}
-        ${renderNavBtn("notes", ICONS.book, "笔记与同步", "本地")}
-      </nav>
-
-      <section class="sidebar-quick">
+      <section class="sidebar-card">
         <h2 class="quick-title">饮食三条红线</h2>
         <ul class="diet-list">
           ${state.trip.meta.dietRules.map((r) => `<li><span class="diet-dot"></span><span>${esc(r)}</span></li>`).join("")}
@@ -251,19 +282,21 @@ function renderNavBtn(tabKey, icon, label, count) {
 function renderMobileNav() {
   const items = [
     { key: "itinerary", icon: ICONS.calendar, label: "行程" },
+    { key: "map", icon: ICONS.map, label: "卡通地图" },
     { key: "checklist", icon: ICONS.checkSquare, label: "核对" },
-    { key: "food", icon: ICONS.utensils, label: "美食" },
-    { key: "notes", icon: ICONS.book, label: "备份" }
+    { key: "food", icon: ICONS.utensils, label: "美食" }
   ];
   return `
-    <nav class="mobile-nav" aria-label="底部导航">
-      ${items.map((it) => `
-        <button type="button" class="mobile-nav-btn ${state.tab === it.key ? "active" : ""}" data-tab="${it.key}">
-          ${it.icon}
-          <span>${it.label}</span>
-        </button>
-      `).join("")}
-    </nav>
+    <div class="mobile-nav-wrap">
+      <nav class="mobile-nav" aria-label="底部导航">
+        ${items.map((it) => `
+          <button type="button" class="mobile-nav-btn ${state.tab === it.key ? "active" : ""}" data-tab="${it.key}">
+            ${it.icon}
+            <span>${it.label}</span>
+          </button>
+        `).join("")}
+      </nav>
+    </div>
   `;
 }
 
@@ -274,7 +307,7 @@ function renderSyncBanner() {
       <div class="card-head">
         <div>
           <h2 class="card-title">检测到一份同步行程链接</h2>
-          <p class="view-sub" style="color: var(--river);">点击确认将用链接里的行程覆盖当前浏览器本地版本（你的本地私密取票码/单号不受影响）。</p>
+          <p class="view-sub" style="color: var(--river);">确认后将覆盖当前浏览器里的修改版本（本机私密取票码/单号不受影响）。</p>
         </div>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn btn-primary btn-sm" data-action="apply-sync">导入此行程</button>
@@ -328,13 +361,13 @@ function renderItemEditor(dayId, item) {
           <textarea name="note" placeholder="要做什么、点什么菜、注意事项">${esc(v.note)}</textarea>
         </div>
         <div class="field full">
-          <label>避坑红线提醒（可选，留空则不显示红框）</label>
+          <label>避坑红线提醒（可选，留空不显示）</label>
           <input name="warning" value="${esc(v.warning)}" placeholder="例如：拒收臭豆腐 / 提前取号" />
         </div>
       </div>
       <div class="editor-actions">
         <div>
-          ${!isNew ? `<button type="button" class="btn btn-danger btn-sm" data-action="delete-item" data-day-id="${esc(dayId)}" data-item-id="${esc(v.id)}">${ICONS.trash}删除这项</button>` : ""}
+          ${!isNew ? `<button type="button" class="btn btn-danger btn-sm" data-action="delete-item" data-day-id="${esc(dayId)}" data-item-id="${esc(v.id)}">${ICONS.trash}删除</button>` : ""}
         </div>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn btn-sm" data-action="cancel-edit">取消</button>
@@ -354,8 +387,12 @@ function renderItineraryView() {
     <header class="view-header">
       <div>
         <h2 class="view-title">三日行程手账</h2>
-        <p class="view-sub">任意节点可勾选完成、直接编辑修改、调序或新增；上方可一键切换雨雪与省博无票 Plan B。</p>
+        <p class="view-sub">河东开福寺城际为大本营，错峰反挤；点击右上角可随时修改行程。</p>
       </div>
+      <button type="button" class="btn ${state.editMode ? "btn-primary" : "btn-soft"} btn-sm" data-action="toggle-edit-mode">
+        ${state.editMode ? ICONS.check : ICONS.edit}
+        <span>${state.editMode ? "完成修改" : "修改行程"}</span>
+      </button>
     </header>
 
     <div class="controls-bar">
@@ -380,6 +417,17 @@ function renderItineraryView() {
       </div>
     </div>
 
+    <div class="map-teaser-bar">
+      <div class="map-teaser-left">
+        <span class="map-teaser-icon">${ICONS.map}</span>
+        <div>
+          <p class="map-teaser-title">手绘卡通路线地图</p>
+          <p class="map-teaser-sub">河东 ⇄ 河西动态箭头，一眼看清从哪到哪</p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" data-action="open-map" data-map-day="${state.dayFilter === "all" ? "day-1" : state.dayFilter}">打开地图</button>
+    </div>
+
     ${daysToShow.map((day) => {
       const doneCnt = day.items.filter((i) => i.done).length;
       return `
@@ -392,7 +440,10 @@ function renderItineraryView() {
               </div>
               <p class="day-summary">${esc(day.summary)}</p>
             </div>
-            <span class="day-progress tabular">已完成 ${doneCnt}/${day.items.length}</span>
+            <div class="day-head-right">
+              <button type="button" class="btn btn-sm" data-action="open-map" data-map-day="${esc(day.id)}">${ICONS.map}<span>本日路线</span></button>
+              <span class="day-progress tabular">${doneCnt}/${day.items.length}</span>
+            </div>
           </div>
 
           <ol class="timeline">
@@ -409,7 +460,7 @@ function renderItineraryView() {
               const isEditing = state.editingItemId === item.id;
 
               return `
-                <li class="timeline-item ${item.done ? "is-done" : ""} ${activeAlt ? "is-alt" : ""}">
+                <li id="item-${esc(item.id)}" class="timeline-item ${item.done ? "is-done" : ""} ${activeAlt ? "is-alt" : ""} ${state.flashItemId === item.id ? "is-flash" : ""}">
                   <button type="button" class="check-btn ${item.done ? "checked" : ""}"
                     aria-label="标记完成：${esc(viewTitle)}"
                     data-action="toggle-item" data-day-id="${esc(day.id)}" data-item-id="${esc(item.id)}">
@@ -422,17 +473,19 @@ function renderItineraryView() {
                         <span class="cat-pill ${esc(item.category)}">${esc(CATEGORY_LABELS[item.category] || "事项")}</span>
                         ${activeAlt ? `<span class="alt-pill">${useRain ? "雨雪 B 计划" : "省博平替"}</span>` : ""}
                       </div>
-                      <div class="item-actions">
-                        <button type="button" class="btn btn-icon btn-sm" title="上移" aria-label="上移"
-                          ${idx === 0 ? "disabled" : ""}
-                          data-action="move-item" data-dir="-1" data-day-id="${esc(day.id)}" data-item-id="${esc(item.id)}">${ICONS.up}</button>
-                        <button type="button" class="btn btn-icon btn-sm" title="下移" aria-label="下移"
-                          ${idx === day.items.length - 1 ? "disabled" : ""}
-                          data-action="move-item" data-dir="1" data-day-id="${esc(day.id)}" data-item-id="${esc(item.id)}">${ICONS.down}</button>
-                        <button type="button" class="btn btn-sm" data-action="edit-item" data-item-id="${esc(item.id)}">
-                          ${ICONS.edit}<span>${isEditing ? "收起" : "修改"}</span>
-                        </button>
-                      </div>
+                      ${state.editMode ? `
+                        <div class="item-actions">
+                          <button type="button" class="btn btn-icon btn-sm" title="上移" aria-label="上移"
+                            ${idx === 0 ? "disabled" : ""}
+                            data-action="move-item" data-dir="-1" data-day-id="${esc(day.id)}" data-item-id="${esc(item.id)}">${ICONS.up}</button>
+                          <button type="button" class="btn btn-icon btn-sm" title="下移" aria-label="下移"
+                            ${idx === day.items.length - 1 ? "disabled" : ""}
+                            data-action="move-item" data-dir="1" data-day-id="${esc(day.id)}" data-item-id="${esc(item.id)}">${ICONS.down}</button>
+                          <button type="button" class="btn btn-sm" data-action="edit-item" data-item-id="${esc(item.id)}">
+                            ${ICONS.edit}<span>${isEditing ? "收起" : "编辑"}</span>
+                          </button>
+                        </div>
+                      ` : ""}
                     </div>
 
                     <h4 class="item-title">${esc(viewTitle)}</h4>
@@ -468,14 +521,45 @@ function renderItineraryView() {
             }).join("")}
           </ol>
 
-          <div class="day-foot">
-            ${state.addingDayId === day.id
-              ? `<div style="width:100%">${renderItemEditor(day.id, null)}</div>`
-              : `<button type="button" class="btn btn-sm" data-action="open-add-item" data-day-id="${esc(day.id)}">${ICONS.plus}<span>在 ${esc(day.label)} 新增一项行程</span></button>`}
-          </div>
+          ${state.editMode ? `
+            <div class="day-foot">
+              ${state.addingDayId === day.id
+                ? `<div style="width:100%">${renderItemEditor(day.id, null)}</div>`
+                : `<button type="button" class="btn btn-sm" data-action="open-add-item" data-day-id="${esc(day.id)}">${ICONS.plus}<span>在 ${esc(day.label)} 新增一项行程</span></button>`}
+            </div>
+          ` : ""}
         </section>
       `;
     }).join("")}
+  `;
+}
+
+function renderMapView() {
+  return `
+    <header class="view-header">
+      <div>
+        <h2 class="view-title">长沙手绘卡通路线图</h2>
+        <p class="view-sub">真实河东 / 河西方位一目了然，自动联动上方晴雨与省博票务状态。</p>
+      </div>
+      <div class="scenario-toggles">
+        <button type="button" class="toggle-chip ${state.rainMode ? "active" : ""}" data-action="toggle-rain">
+          ${state.rainMode ? ICONS.cloudRain : ICONS.sun}
+          <span>${state.rainMode ? "雨雪 B 计划" : "晴天方案"}</span>
+        </button>
+        <button type="button" class="toggle-chip ${state.noMuseumTicket ? "active-warn" : ""}" data-action="toggle-museum">
+          ${ICONS.ticket}
+          <span>${state.noMuseumTicket ? "省博无票平替" : "省博有票"}</span>
+        </button>
+      </div>
+    </header>
+
+    ${renderCartoonMap({
+      activeDay: state.mapDay,
+      selectedNodeId: state.selectedMapNode,
+      rainMode: state.rainMode,
+      noMuseumTicket: state.noMuseumTicket,
+      amapUrl
+    })}
   `;
 }
 
@@ -485,11 +569,11 @@ function renderChecklistView() {
   return `
     <header class="view-header">
       <div>
-        <h2 class="view-title">已订凭证 · 抢票闹钟 · 打包核对</h2>
-        <p class="view-sub">酒店与舞剧均已锁定，剩余按时间轴设好闹钟逐一打勾即可。</p>
+        <h2 class="view-title">已订凭证 · 抢票闹钟 · 打包</h2>
+        <p class="view-sub">酒店与舞剧已稳锁，剩下按时间红线逐个打勾即可。</p>
       </div>
-      <button type="button" class="btn btn-primary" data-action="export-ics">
-        ${ICONS.bell}<span>一键导入 iPhone 日历（.ics）</span>
+      <button type="button" class="btn btn-primary btn-sm" data-action="export-ics">
+        ${ICONS.bell}<span>导入 iPhone 日历 (.ics)</span>
       </button>
     </header>
 
@@ -509,7 +593,7 @@ function renderChecklistView() {
             <div class="item-loc-row" style="margin-top:8px;">
               <span class="item-loc-piece">
                 ${ICONS.mapPin}<span>${esc(b.address)}</span>
-                <a class="map-link" href="${amapUrl(b.mapQuery)}" target="_blank" rel="noopener noreferrer">${ICONS.navArrow}高德</a>
+                <a class="map-link" href="${amapUrl(b.mapQuery)}" target="_blank" rel="noopener noreferrer">${ICONS.navArrow}<span>高德</span></a>
               </span>
             </div>
             <ul class="booking-notes">
@@ -523,25 +607,25 @@ function renderChecklistView() {
     <section class="section-block">
       <div class="vault-card">
         <div class="section-head">
-          <h3 class="section-title">本地私密凭证收纳（仅存你本机浏览器）</h3>
-          <span class="status-badge confirmed">永不上传 GitHub</span>
+          <h3 class="section-title">本地私密凭证收纳</h3>
+          <span class="status-badge confirmed">仅存本机 · 不上传</span>
         </div>
-        <p class="vault-notice">${ICONS.lock}<span>为防公网泄露，你的订单号、演出取票码和已购高铁座次只存在当前设备本地，也不会进入分享同步链接。</span></p>
+        <p class="vault-notice">${ICONS.lock}<span>你的订单号、演出取票码和已购高铁座次只存在当前设备本地，绝不进入公开代码或分享链接。</span></p>
         <div class="form-grid">
           <div class="field">
             <label>城际酒店订单号</label>
-            <input data-vault="hotelOrder" value="${esc(state.vault.hotelOrder)}" placeholder="手动粘贴保存，仅本机可见" />
+            <input data-vault="hotelOrder" value="${esc(state.vault.hotelOrder)}" placeholder="手动粘贴，仅本机可见" />
           </div>
           <div class="field">
             <label>《永不消逝的电波》自助取票码</label>
-            <input data-vault="showPickupCode" value="${esc(state.vault.showPickupCode)}" placeholder="粘贴 12 位取票码，到大剧院直接翻看" />
+            <input data-vault="showPickupCode" value="${esc(state.vault.showPickupCode)}" placeholder="粘贴 12 位取票码，到大剧院随时看" />
           </div>
           <div class="field">
-            <label>1/1 去程高铁车次与车厢座位</label>
+            <label>1/1 去程高铁车次与座位</label>
             <input data-vault="trainGo" value="${esc(state.vault.trainGo)}" placeholder="抢到后记下：如 G6002 · 04车 06A" />
           </div>
           <div class="field">
-            <label>1/3 返程高铁车次与车厢座位</label>
+            <label>1/3 返程高铁车次与座位</label>
             <input data-vault="trainBack" value="${esc(state.vault.trainBack)}" placeholder="抢到后记下：如 G279 · 05车 12F" />
           </div>
         </div>
@@ -551,7 +635,7 @@ function renderChecklistView() {
     <section class="section-block">
       <div class="section-head">
         <h3 class="section-title">抢票与预约时间红线（${doneAlarms}/${state.trip.alarms.length}）</h3>
-        <button type="button" class="btn btn-sm" data-action="export-ics">${ICONS.download}<span>下载 .ics 日历</span></button>
+        <button type="button" class="btn btn-sm" data-action="export-ics">${ICONS.download}<span>下载 .ics</span></button>
       </div>
       <ul class="check-list">
         ${state.trip.alarms.map((a) => `
@@ -609,7 +693,7 @@ function renderFoodView() {
     { key: "all", label: "全部" },
     { key: "meal", label: "正餐湘菜" },
     { key: "noodle", label: "清爽米粉" },
-    { key: "cafe", label: "咖啡茶饮烘焙" },
+    { key: "cafe", label: "咖啡茶饮" },
     { key: "night", label: "无臭夜宵" }
   ];
   const picks = state.foodFilter === "all"
@@ -619,14 +703,14 @@ function renderFoodView() {
   return `
     <header class="view-header">
       <div>
-        <h2 class="view-title">定制美食地图与避雷黑榜</h2>
-        <p class="view-sub">严格过滤生食/溏心蛋、大肥肉/重猪油、臭豆腐等发酵重味，全选自小红书 1,500+ 条真人评论交叉核验。</p>
+        <h2 class="view-title">定制美食地图与避雷</h2>
+        <p class="view-sub">严避生食/溏心、大肥肉/重猪油、臭豆腐，全部经小红书 1,500+ 条真人评论核验。</p>
       </div>
     </header>
 
     <section class="section-block">
       <div class="section-head">
-        <h3 class="section-title">进店点菜必防 6 大隐藏暗坑</h3>
+        <h3 class="section-title">进店必防 6 大隐藏暗坑</h3>
       </div>
       <div class="traps-grid">
         ${state.trip.food.sixTraps.map((t) => `
@@ -640,8 +724,8 @@ function renderFoodView() {
 
     <section class="section-block">
       <div class="section-head">
-        <h3 class="section-title">红线严选好店（放心吃）</h3>
-        <div class="segmented" role="tablist" aria-label="筛选美食类别">
+        <h3 class="section-title">红线严选好店</h3>
+        <div class="segmented food-tabs" role="tablist" aria-label="筛选美食类别">
           ${categories.map((c) => `
             <button type="button" class="seg-btn ${state.foodFilter === c.key ? "active" : ""}" data-food-filter="${c.key}">${c.label}</button>
           `).join("")}
@@ -653,7 +737,7 @@ function renderFoodView() {
           <article class="food-row">
             <div class="food-head">
               <h4 class="food-name">${esc(f.name)}<span class="food-area">${esc(f.area)}</span></h4>
-              <a class="btn btn-sm" href="${amapUrl(f.mapQuery)}" target="_blank" rel="noopener noreferrer">${ICONS.navArrow}<span>高德导航</span></a>
+              <a class="map-link" href="${amapUrl(f.mapQuery)}" target="_blank" rel="noopener noreferrer">${ICONS.navArrow}<span>高德导航</span></a>
             </div>
             <div class="food-kv">
               <div class="kv-line"><span class="kv-label ok">必点</span><span>${esc(f.mustOrder)}</span></div>
@@ -667,7 +751,7 @@ function renderFoodView() {
 
     <section class="section-block">
       <div class="section-head">
-        <h3 class="section-title">小红书实锤避雷黑名单（坚决不去）</h3>
+        <h3 class="section-title">实锤避雷黑名单</h3>
       </div>
       <div class="blacklist-table">
         ${state.trip.food.blacklist.map((b) => `
@@ -685,27 +769,27 @@ function renderNotesView() {
   return `
     <header class="view-header">
       <div>
-        <h2 class="view-title">随手记 · 调研依据 · 跨设备同步</h2>
-        <p class="view-sub">你在网页里做的所有修改都会自动保存在本机；换手机或同步给同行人用下方「生成同步链接」一键迁移。</p>
+        <h2 class="view-title">随手记 · 调研依据 · 同步备份</h2>
+        <p class="view-sub">所有修改自动保存于本机；换手机或发同行人点下方生成同步链接。</p>
       </div>
     </header>
 
     <section class="section-block">
       <div class="paper-card">
-        <h3 class="section-title" style="margin-bottom:10px;">行程随手记（自动保存）</h3>
-        <textarea class="notes-area" data-notes placeholder="比如记下临时想去的小店、同行人忌口、天气变化提醒……">${esc(state.trip.quickNotes || "")}</textarea>
+        <h3 class="section-title" style="margin-bottom:10px;">行程随手记</h3>
+        <textarea class="notes-area" data-notes placeholder="记下临时想去的小店、同行人忌口、天气提醒……">${esc(state.trip.quickNotes || "")}</textarea>
       </div>
     </section>
 
     <section class="section-block">
       <div class="paper-card">
         <h3 class="section-title">跨设备同步与备份</h3>
-        <p class="view-sub" style="margin-top:4px;">分享链接与导出文件均<strong>不包含</strong>你的本地私密订单号/取票码，放心发给同行人。</p>
+        <p class="view-sub" style="margin-top:4px;">分享链接与导出文件均<strong>不包含</strong>本机私密单号与取票码，放心发给同行人。</p>
         <div class="sync-actions">
-          <button type="button" class="btn btn-primary" data-action="make-share-link">${ICONS.share}<span>生成跨设备同步链接并复制</span></button>
-          <button type="button" class="btn" data-action="export-json">${ICONS.download}<span>导出 JSON 备份</span></button>
+          <button type="button" class="btn btn-primary" data-action="make-share-link">${ICONS.share}<span>生成同步链接并复制</span></button>
+          <button type="button" class="btn" data-action="export-json">${ICONS.download}<span>导出 JSON</span></button>
           <label class="btn" style="cursor:pointer;">
-            <span>导入 JSON 备份</span>
+            <span>导入 JSON</span>
             <input type="file" accept="application/json" data-action="import-json" style="display:none;" />
           </label>
           <button type="button" class="btn btn-danger" data-action="reset-trip">${ICONS.refresh}<span>恢复初始方案</span></button>
@@ -716,7 +800,7 @@ function renderNotesView() {
 
     <section class="section-block">
       <div class="section-head">
-        <h3 class="section-title">为什么这么排？4 条实锤调研定调</h3>
+        <h3 class="section-title">为什么这么排？4 条调研定调</h3>
       </div>
       <div class="traps-grid">
         ${state.trip.insights.map((ins) => `
@@ -735,24 +819,41 @@ function render() {
   if (!app) return;
   let mainHtml = "";
   if (state.tab === "itinerary") mainHtml = renderItineraryView();
+  else if (state.tab === "map") mainHtml = renderMapView();
   else if (state.tab === "checklist") mainHtml = renderChecklistView();
   else if (state.tab === "food") mainHtml = renderFoodView();
   else mainHtml = renderNotesView();
 
   app.innerHTML = `
-    ${renderSidebar()}
-    <main class="main-content">
-      ${renderSyncBanner()}
-      ${mainHtml}
-    </main>
+    ${renderHero()}
+    <div class="layout-grid">
+      ${renderDesktopSidebar()}
+      <main class="main-content">
+        ${renderSyncBanner()}
+        ${mainHtml}
+      </main>
+    </div>
     ${renderMobileNav()}
   `;
 }
 
-// 全局事件委托（单次绑定，零内存泄漏）
 const appEl = document.getElementById("app");
 
 appEl.addEventListener("click", (e) => {
+  const mapNodeEl = e.target.closest("[data-map-node]");
+  if (mapNodeEl) {
+    state.selectedMapNode = mapNodeEl.dataset.mapNode;
+    render();
+    return;
+  }
+
+  const mapDayBtn = e.target.closest("[data-map-day]");
+  if (mapDayBtn && !mapDayBtn.dataset.action) {
+    state.mapDay = mapDayBtn.dataset.mapDay;
+    render();
+    return;
+  }
+
   const tabBtn = e.target.closest("[data-tab]");
   if (tabBtn) {
     state.tab = tabBtn.dataset.tab;
@@ -781,16 +882,54 @@ appEl.addEventListener("click", (e) => {
   if (!actionEl) return;
   const action = actionEl.dataset.action;
 
+  if (action === "open-map") {
+    state.tab = "map";
+    state.mapDay = actionEl.dataset.mapDay || "day-1";
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (action === "jump-to-item") {
+    const targetId = actionEl.dataset.itemId;
+    const targetDay = state.trip.days.find((d) => d.items.some((i) => i.id === targetId));
+    state.tab = "itinerary";
+    state.dayFilter = targetDay ? targetDay.id : "all";
+    state.flashItemId = targetId;
+    render();
+    setTimeout(() => {
+      document.getElementById(`item-${targetId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+    setTimeout(() => {
+      state.flashItemId = null;
+      document.getElementById(`item-${targetId}`)?.classList.remove("is-flash");
+    }, 1800);
+    return;
+  }
+
+  if (action === "toggle-edit-mode") {
+    state.editMode = !state.editMode;
+    if (!state.editMode) {
+      state.editingItemId = null;
+      state.addingDayId = null;
+      toast("已回到纯净浏览模式");
+    } else {
+      toast("已开启修改模式，可编辑、调序或新增行程");
+    }
+    render();
+    return;
+  }
+
   if (action === "toggle-rain") {
     state.rainMode = !state.rainMode;
-    toast(state.rainMode ? "已切换为雨雪室内 B 计划" : "已切回晴天主方案");
+    toast(state.rainMode ? "已切换为雨雪室内 B 计划（行程与地图同步更新）" : "已切回晴天主方案");
     render();
     return;
   }
 
   if (action === "toggle-museum") {
     state.noMuseumTicket = !state.noMuseumTicket;
-    toast(state.noMuseumTicket ? "已切换为省博无票平替方案" : "已切回湖南博物院主方案");
+    toast(state.noMuseumTicket ? "已切换为省博无票平替（行程与地图同步更新）" : "已切回湖南博物院主方案");
     render();
     return;
   }
@@ -923,7 +1062,7 @@ appEl.addEventListener("click", (e) => {
   }
 
   if (action === "reset-trip") {
-    if (!window.confirm("确定恢复为初始定稿行程吗？你在网页里修改过的行程会被重置（本地私密凭证不受影响）。")) return;
+    if (!window.confirm("确定恢复为初始定稿行程吗？（本地私密凭证不受影响）")) return;
     state.trip = deepClone(DEFAULT_TRIP_DATA);
     state.shareLink = "";
     saveTrip();
@@ -948,6 +1087,18 @@ appEl.addEventListener("click", (e) => {
     state.pendingSyncData = null;
     history.replaceState(null, "", window.location.pathname);
     render();
+  }
+});
+
+// 键盘回车支持点击卡通地图地标
+appEl.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    const nodeEl = e.target.closest("[data-map-node]");
+    if (nodeEl) {
+      e.preventDefault();
+      state.selectedMapNode = nodeEl.dataset.mapNode;
+      render();
+    }
   }
 });
 
