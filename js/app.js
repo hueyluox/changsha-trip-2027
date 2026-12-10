@@ -2,7 +2,7 @@ import { DEFAULT_TRIP_DATA } from "./trip-data.js";
 import { downloadIcs } from "./ics.js";
 import { renderCartoonMap } from "./cartoon-map.js";
 
-const STORAGE_KEY = "changsha_trip_2027_v2";
+const STORAGE_KEY = "changsha_trip_2027_v3";
 const VAULT_KEY = "changsha_trip_2027_private_vault_v1";
 
 const CATEGORY_LABELS = {
