@@ -1199,6 +1199,83 @@ button.hero-pill:hover {
   background: #FBF1DF;
 }
 
+/* 两张行程卡之间的真实转场/候车连接条 */
+.timeline-transfer {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 13px;
+  padding: 8px 20px;
+  background: #FBF9F4;
+  border-bottom: 1px dashed var(--line);
+  align-items: center;
+}
+
+.transfer-rail {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  height: 100%;
+  min-height: 22px;
+}
+
+.transfer-stem {
+  width: 0;
+  border-left: 1.5px dashed rgba(31, 94, 115, 0.34);
+  position: relative;
+}
+
+.transfer-stem::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  bottom: -2px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid rgba(31, 94, 115, 0.52);
+  border-bottom: 1.5px solid rgba(31, 94, 115, 0.52);
+  transform: rotate(45deg);
+}
+
+.transfer-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.transfer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--river-soft);
+  color: var(--river);
+  font-weight: 600;
+  font-size: 0.73rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.transfer-badge .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.transfer-window {
+  font-weight: 500;
+  opacity: 0.8;
+  margin-left: 2px;
+}
+
+.transfer-desc {
+  color: var(--ink-muted);
+  min-width: 0;
+}
+
 .check-btn {
   appearance: none;
   margin-top: 2px;
@@ -1895,7 +1972,7 @@ button.hero-pill:hover {
 
 /* 移动端精致细调 */
 @media (max-width: 639px) {
-  .day-head, .timeline-item, .day-foot {
+  .day-head, .timeline-item, .timeline-transfer, .day-foot {
     padding-left: 15px;
     padding-right: 15px;
   }

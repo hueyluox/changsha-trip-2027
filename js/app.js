@@ -1,9 +1,9 @@
-import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=6";
-import { downloadIcs } from "./ics.js?v=6";
-import { renderCartoonMap } from "./cartoon-map.js?v=6";
+import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=7";
+import { downloadIcs } from "./ics.js?v=7";
+import { renderCartoonMap } from "./cartoon-map.js?v=7";
 
-const STORAGE_KEY = "changsha_trip_2027_v6";
-const LEGACY_STORAGE_KEY = "changsha_trip_2027_v5";
+const STORAGE_KEY = "changsha_trip_2027_v7";
+const LEGACY_STORAGE_KEY = "changsha_trip_2027_v6";
 const VAULT_KEY = "changsha_trip_2027_private_vault_v1";
 
 const CATEGORY_LABELS = {
@@ -68,6 +68,30 @@ function renderBreakLines(text) {
 
 function amapUrl(query) {
   return `https://uri.amap.com/search?keyword=${encodeURIComponent(query || "长沙")}&city=长沙`;
+}
+
+// 解析 "08:45 – 10:30" 并计算与上一项之间的真实转场/候车间隔（分钟）
+function parseTimeRange(timeStr) {
+  const m = String(timeStr || "").match(/(\d{1,2}):(\d{2})\s*[–—\-~～]\s*(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  return {
+    start: Number(m[1]) * 60 + Number(m[2]),
+    end: Number(m[3]) * 60 + Number(m[4]),
+    startLabel: `${m[1].padStart(2, "0")}:${m[2]}`,
+    endLabel: `${m[3].padStart(2, "0")}:${m[4]}`
+  };
+}
+
+function calcGapInfo(prevTime, currTime) {
+  const p = parseTimeRange(prevTime);
+  const c = parseTimeRange(currTime);
+  if (!p || !c) return null;
+  const mins = c.start - p.end;
+  if (mins <= 0) return null;
+  const label = mins >= 60
+    ? `${Math.floor(mins / 60)} 小时${mins % 60 ? ` ${mins % 60} 分钟` : ""}`
+    : `${mins} 分钟`;
+  return { mins, label, window: `${p.endLabel}–${c.startLabel}` };
 }
 
 function encodeSharePayload(data) {
@@ -356,6 +380,7 @@ function renderItemEditor(dayId, item) {
     category: "sight",
     location: "",
     mapQuery: "",
+    transferFromPrev: "",
     transit: "",
     note: "",
     warning: ""
@@ -382,8 +407,12 @@ function renderItemEditor(dayId, item) {
           <input name="location" value="${esc(v.location)}" placeholder="高德导航可搜索的名称" />
         </div>
         <div class="field">
-          <label>交通耗时</label>
-          <input name="transit" value="${esc(v.transit)}" placeholder="例如：打车 12 分钟 / 1 号线 3 站" />
+          <label>地点标识 / 地铁站</label>
+          <input name="transit" value="${esc(v.transit)}" placeholder="例如：2 号线梅溪湖西站步 2 分钟" />
+        </div>
+        <div class="field full">
+          <label>与上一项转场路线（两张卡之间自动显示）</label>
+          <input name="transferFromPrev" value="${esc(v.transferFromPrev || "")}" placeholder="例如：地铁 2 号线直达 20 分钟 / 打车约 25 分钟" />
         </div>
         <div class="field full">
           <label>行动与点单备注</label>
@@ -480,15 +509,44 @@ function renderItineraryView() {
               const useRain = state.rainMode && item.rainAlt;
               const useNoTicket = state.noMuseumTicket && item.noTicketAlt;
               const activeAlt = useRain ? item.rainAlt : (useNoTicket ? item.noTicketAlt : null);
+              const viewTime = (activeAlt && activeAlt.time) || item.time;
               const viewTitle = activeAlt ? activeAlt.title : item.title;
               const viewLoc = activeAlt ? activeAlt.location : item.location;
               const viewQuery = activeAlt ? activeAlt.mapQuery : (item.mapQuery || item.location);
               const viewTransit = activeAlt ? activeAlt.transit : item.transit;
+              const viewTransfer = (activeAlt && activeAlt.transferFromPrev) || item.transferFromPrev || "";
+              const viewTransferTag = (activeAlt && activeAlt.transferTag) || item.transferTag || "转场";
               const viewNote = activeAlt ? activeAlt.note : item.note;
               const viewWarn = activeAlt ? activeAlt.warning : item.warning;
               const isEditing = state.editingItemId === item.id;
 
+              let transferHtml = "";
+              if (idx > 0) {
+                const prevItem = day.items[idx - 1];
+                const prevAlt = (state.rainMode && prevItem.rainAlt) ? prevItem.rainAlt : ((state.noMuseumTicket && prevItem.noTicketAlt) ? prevItem.noTicketAlt : null);
+                const prevTime = (prevAlt && prevAlt.time) || prevItem.time;
+                const gap = calcGapInfo(prevTime, viewTime);
+                if (gap || viewTransfer) {
+                  transferHtml = `
+                    <li class="timeline-transfer" aria-label="转场时间">
+                      <div class="transfer-rail" aria-hidden="true">
+                        <span class="transfer-stem"></span>
+                      </div>
+                      <div class="transfer-card">
+                        <span class="transfer-badge tabular">
+                          ${ICONS.train}
+                          <span>${esc(viewTransferTag)}${gap ? ` ${esc(gap.label)}` : ""}</span>
+                          ${gap ? `<span class="transfer-window">${esc(gap.window)}</span>` : ""}
+                        </span>
+                        ${viewTransfer ? `<span class="transfer-desc">${esc(viewTransfer)}</span>` : ""}
+                      </div>
+                    </li>
+                  `;
+                }
+              }
+
               return `
+                ${transferHtml}
                 <li id="item-${esc(item.id)}" class="timeline-item ${item.done ? "is-done" : ""} ${activeAlt ? "is-alt" : ""} ${state.flashItemId === item.id ? "is-flash" : ""}">
                   <button type="button" class="check-btn ${item.done ? "checked" : ""}"
                     aria-label="标记完成：${esc(viewTitle)}"
@@ -498,7 +556,7 @@ function renderItineraryView() {
                   <div class="item-body">
                     <div class="item-top">
                       <div class="item-time-group">
-                        <span class="item-time">${esc(item.time)}</span>
+                        <span class="item-time">${esc(viewTime)}</span>
                         <span class="cat-pill ${esc(item.category)}">${esc(CATEGORY_LABELS[item.category] || "事项")}</span>
                         ${activeAlt ? `<span class="alt-pill">${useRain ? "雨雪 B 计划" : "省博平替"}</span>` : ""}
                       </div>
@@ -1150,6 +1208,7 @@ appEl.addEventListener("submit", (e) => {
       item.location = String(fd.get("location") || "").trim();
       item.mapQuery = item.location;
       item.transit = String(fd.get("transit") || "").trim();
+      item.transferFromPrev = String(fd.get("transferFromPrev") || "").trim();
       item.note = String(fd.get("note") || "").trim();
       item.warning = String(fd.get("warning") || "").trim();
       state.editingItemId = null;
@@ -1172,6 +1231,7 @@ appEl.addEventListener("submit", (e) => {
         location: loc,
         mapQuery: loc,
         transit: String(fd.get("transit") || "").trim(),
+        transferFromPrev: String(fd.get("transferFromPrev") || "").trim(),
         note: String(fd.get("note") || "").trim(),
         warning: String(fd.get("warning") || "").trim(),
         done: false

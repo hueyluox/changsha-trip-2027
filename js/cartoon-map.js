@@ -38,7 +38,7 @@ export const MAP_NODES = {
     fullName: "湖南博物院 & 田小狗（富兴店）& 西园北里",
     area: "河东 · 东风路 / 富兴时代（距酒店打车 8 min）",
     days: ["day-2"],
-    summary: "11:15 吃田小狗黑羊肉（满位换同楼 5F 炊烟/坛宗），12:30 精华速通省博马王堆（1h45m），14:25 顺步西园北里公馆街 25 分钟再转苏家巷 Deeper。",
+    summary: "11:10 吃田小狗黑羊肉（满位换同楼 5F 炊烟/坛宗），12:30 精华逛省博马王堆（2h），14:40 顺步西园北里公馆街 25 分钟再转苏家巷 Deeper。",
     tip: "必带二代身份证原件；西园北里只随缘逛老街，不死盯易休业的早期小众店。",
     mapQuery: "湖南博物院 长沙",
     jumpItemId: "d2-4"
@@ -62,12 +62,12 @@ export const MAP_NODES = {
     x: 446,
     y: 432,
     shortName: "油脂厂 · 江阁",
-    subName: "D1 15:50–18:15",
+    subName: "D1 16:10–18:15",
     fullName: "长沙油脂厂·1936 + 碧湘楚巷 + 杜甫江阁亮灯",
     area: "湘江东岸 · 湘江中路（沿江向北步行串联）",
     days: ["day-1"],
-    summary: "15:50 先逛油脂厂 1936（此刻巨型油罐咖啡、2Walk、YOU Market 艺术商店）+ 隔壁碧湘楚巷，17:35 沿江往北走 10–15 分钟到杜甫江阁看 18:00 整点亮灯！",
-    tip: "油脂厂到江阁约 1 公里，17:35 准时动身最从容；不用花钱登江阁。",
+    summary: "16:10 先逛油脂厂 1936（此刻巨型油罐咖啡、2Walk、YOU Market 艺术商店）+ 隔壁碧湘楚巷，17:40 沿江往北走 10–15 分钟到杜甫江阁看 18:00 整点亮灯！",
+    tip: "油脂厂到江阁约 1 公里，17:40 准时动身最从容；不用花钱登江阁。",
     mapQuery: "长沙油脂厂1936",
     jumpItemId: "d1-5"
   },
@@ -132,11 +132,11 @@ export const MAP_NODES = {
     x: 248,
     y: 536,
     shortName: "洋湖双馆",
-    subName: "D1 1h15m 快逛",
+    subName: "D1 1h25m 快逛",
     fullName: "李自健美术馆 & 谢子龙影像艺术馆（快逛版）",
     area: "河西南 · 洋湖湿地片区",
     days: ["day-1"],
-    summary: "配合快节奏逛展：李自健美术馆精逛 45–50 分钟 + 步行 3 分钟拍谢子龙清水混凝土外立面与免费《马·相》展 20 分钟即撤，马上转场油脂厂 1936。",
+    summary: "配合快节奏逛展：李自健美术馆精逛 55 分钟 + 步行 3 分钟拍谢子龙清水混凝土外立面与 1F 免费公区 25 分钟即撤，马上转场油脂厂 1936。",
     tip: "不买谢子龙 ¥60–70 付费通票，别背大双肩包避开强制寄存。",
     mapQuery: "李自健美术馆 长沙",
     jumpItemId: "d1-4"
@@ -152,11 +152,11 @@ export function getDayRoutes(rainMode, noMuseumTicket) {
       soft: "#F9EAE7",
       stops: ["south", "hotel", "yanghu", "dufu", "wuyi", "hotel"],
       legs: [
-        { from: "south", to: "hotel", label: "进城存包 35m", curve: 130, labelOffset: { dx: 18, dy: 22 } },
-        { from: "hotel", to: "yanghu", label: "打车 28m", curve: -90, labelOffset: { dx: -52, dy: 28 } },
-        { from: "yanghu", to: "dufu", label: "打车 20m", curve: 32, labelOffset: { dx: 18, dy: 18 } },
-        { from: "dufu", to: "wuyi", label: "打车 10m", curve: 30, labelOffset: { dx: 32, dy: 12 } },
-        { from: "wuyi", to: "hotel", label: "回房 10m", curve: -32, labelOffset: { dx: -20, dy: -4 } }
+        { from: "south", to: "hotel", label: "地铁进城 44m", curve: 130, labelOffset: { dx: 18, dy: 22 } },
+        { from: "hotel", to: "yanghu", label: "过江打车 40m", curve: -90, labelOffset: { dx: -52, dy: 28 } },
+        { from: "yanghu", to: "dufu", label: "过江打车 30m", curve: 32, labelOffset: { dx: 18, dy: 18 } },
+        { from: "dufu", to: "wuyi", label: "打车 15m", curve: 30, labelOffset: { dx: 32, dy: 12 } },
+        { from: "wuyi", to: "hotel", label: "回酒店 20m", curve: -32, labelOffset: { dx: -20, dy: -4 } }
       ]
     },
     "day-2": {
@@ -174,16 +174,16 @@ export function getDayRoutes(rainMode, noMuseumTicket) {
       legs: [
         rainMode
           ? { from: "hotel", to: "binjiang", label: "雨天 1站 3m", curve: -34, labelOffset: { dx: -38, dy: 0 } }
-          : { from: "hotel", to: "juzi", label: "早场地铁 25m", curve: -48, labelOffset: { dx: -44, dy: -8 } },
+          : { from: "hotel", to: "juzi", label: "早场地铁 30m", curve: -48, labelOffset: { dx: -44, dy: -8 } },
         noMuseumTicket
           ? (rainMode
               ? { from: "binjiang", to: "museum", label: "田小狗午饭 10m", curve: -26, labelOffset: { dx: 16, dy: -16 } }
               : { from: "juzi", to: "binjiang", label: "无票切市博", curve: -65, labelOffset: { dx: -52, dy: -12 } })
           : (rainMode
               ? { from: "binjiang", to: "museum", label: "打车 10m", curve: -26, labelOffset: { dx: 16, dy: -16 } }
-              : { from: "juzi", to: "museum", label: "打车 22m", curve: 54, labelOffset: { dx: 24, dy: 24 } }),
-        { from: noMuseumTicket && !rainMode ? "binjiang" : "museum", to: "meixi", label: "赴梅溪湖 30m", curve: 88, labelOffset: { dx: -68, dy: 14 } },
-        { from: "meixi", to: "hotel", label: "散场回房 25m", curve: -58, labelOffset: { dx: -16, dy: -18 } }
+              : { from: "juzi", to: "museum", label: "地铁 2→1 40m", curve: 54, labelOffset: { dx: 24, dy: 24 } }),
+        { from: noMuseumTicket && !rainMode ? "binjiang" : "museum", to: "meixi", label: "2号线直达 40m", curve: 88, labelOffset: { dx: -68, dy: 14 } },
+        { from: "meixi", to: "hotel", label: "散场回房 30m", curve: -58, labelOffset: { dx: -16, dy: -18 } }
       ]
     },
     "day-3": {
@@ -201,12 +201,12 @@ export function getDayRoutes(rainMode, noMuseumTicket) {
       legs: [
         rainMode
           ? { from: "hotel", to: "binjiang", label: "雨天 1站 3m", curve: 34, labelOffset: { dx: 38, dy: 0 } }
-          : { from: "hotel", to: "yuelu", label: "打车 20m", curve: -54, labelOffset: { dx: -36, dy: -18 } },
+          : { from: "hotel", to: "yuelu", label: "打车 30m", curve: -54, labelOffset: { dx: -36, dy: -18 } },
         rainMode
           ? { from: "binjiang", to: "wuyi", label: "1号线 4站", curve: 62, labelOffset: { dx: 34, dy: 12 } }
-          : { from: "yuelu", to: "wuyi", label: "过江午饭 18m", curve: 54, labelOffset: { dx: -12, dy: 24 } },
-        { from: "wuyi", to: "hotel", label: "取行李 10m", curve: -34, labelOffset: { dx: -26, dy: -4 } },
-        { from: "hotel", to: "south", label: "提前1.6h返站", curve: -130, labelOffset: { dx: 18, dy: 22 } }
+          : { from: "yuelu", to: "wuyi", label: "地铁 4→2 25m", curve: 54, labelOffset: { dx: -12, dy: 24 } },
+        { from: "wuyi", to: "hotel", label: "回店取包 15m", curve: -34, labelOffset: { dx: -26, dy: -4 } },
+        { from: "hotel", to: "south", label: "提前1h抵南站", curve: -130, labelOffset: { dx: 18, dy: 22 } }
       ]
     }
   };
