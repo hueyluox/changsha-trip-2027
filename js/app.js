@@ -1,9 +1,17 @@
-import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=7";
-import { downloadIcs } from "./ics.js?v=7";
-import { renderCartoonMap } from "./cartoon-map.js?v=7";
+import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=8";
+import { downloadIcs } from "./ics.js?v=8";
+import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=8";
 
-const STORAGE_KEY = "changsha_trip_2027_v7";
-const LEGACY_STORAGE_KEY = "changsha_trip_2027_v6";
+const STORAGE_KEY = "changsha_trip_2027_v8";
+const LEGACY_STORAGE_KEYS = [
+  "changsha_trip_2027_v7",
+  "changsha_trip_2027_v6",
+  "changsha_trip_2027_v5",
+  "changsha_trip_2027_v4",
+  "changsha_trip_2027_v3",
+  "changsha_trip_2027_v2",
+  "changsha_trip_2027_v1"
+];
 const VAULT_KEY = "changsha_trip_2027_private_vault_v1";
 
 const CATEGORY_LABELS = {
@@ -14,6 +22,24 @@ const CATEGORY_LABELS = {
   show: "演出",
   relax: "休整"
 };
+
+const EDITABLE_ITEM_FIELDS = [
+  "time",
+  "category",
+  "title",
+  "location",
+  "mapQuery",
+  "transit",
+  "transferFromPrev",
+  "transferTag",
+  "note",
+  "warning",
+  "bothAltTransfer",
+  "rainAltTransfer",
+  "noTicketAltTransfer"
+];
+
+const ALT_BRANCH_KEYS = ["bothAlt", "rainAlt", "noTicketAlt"];
 
 const ICONS = {
   calendar: `<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
@@ -36,6 +62,7 @@ const ICONS = {
   lock: `<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
   bell: `<svg class="icon" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`,
   download: `<svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>`,
+  upload: `<svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>`,
   share: `<svg class="icon" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
   navArrow: `<svg class="icon" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>`,
   refresh: `<svg class="icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`
@@ -43,6 +70,10 @@ const ICONS = {
 
 function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
+}
+
+function isPlainObject(v) {
+  return Boolean(v) && typeof v === "object" && !Array.isArray(v);
 }
 
 function esc(str) {
@@ -70,31 +101,87 @@ function amapUrl(query) {
   return `https://uri.amap.com/search?keyword=${encodeURIComponent(query || "长沙")}&city=长沙`;
 }
 
-// 解析 "08:45 – 10:30" 并计算与上一项之间的真实转场/候车间隔（分钟）
+function formatClock(totalMinutes) {
+  const normalized = ((totalMinutes % 1440) + 1440) % 1440;
+  const h = Math.floor(normalized / 60);
+  const m = normalized % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+// 解析 "08:45 – 10:30" / "19：30" 并严格校验 0<=h<=23、0<=m<=59，兼容跨午夜时段
 function parseTimeRange(timeStr) {
-  const m = String(timeStr || "").match(/(\d{1,2}):(\d{2})\s*[–—\-~～]\s*(\d{1,2}):(\d{2})/);
-  if (!m) return null;
+  const raw = String(timeStr || "").replace(/：/g, ":");
+  const rangeMatch = raw.match(/(\d{1,2}):(\d{2})\s*[–—\-~～]\s*(\d{1,2}):(\d{2})/);
+  if (rangeMatch) {
+    const sh = Number(rangeMatch[1]);
+    const sm = Number(rangeMatch[2]);
+    const eh = Number(rangeMatch[3]);
+    const em = Number(rangeMatch[4]);
+    if (sh < 0 || sh > 23 || sm < 0 || sm > 59 || eh < 0 || eh > 23 || em < 0 || em > 59) {
+      return null;
+    }
+    const start = sh * 60 + sm;
+    let end = eh * 60 + em;
+    const crossesMidnight = end < start;
+    if (crossesMidnight) end += 1440;
+    return {
+      start,
+      end,
+      crossesMidnight,
+      startLabel: `${String(sh).padStart(2, "0")}:${String(sm).padStart(2, "0")}`,
+      endLabel: `${String(eh).padStart(2, "0")}:${String(em).padStart(2, "0")}`
+    };
+  }
+  const singleMatch = raw.match(/(\d{1,2}):(\d{2})/);
+  if (singleMatch) {
+    const h = Number(singleMatch[1]);
+    const m = Number(singleMatch[2]);
+    if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+    const mins = h * 60 + m;
+    const label = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    return {
+      start: mins,
+      end: mins,
+      crossesMidnight: false,
+      startLabel: label,
+      endLabel: label
+    };
+  }
+  return null;
+}
+
+// 计算相邻两项的转场间隔，同时标记时间是否倒挂（用于调序后隐藏失真转场条）
+function analyzeGap(prevTime, currTime) {
+  const p = parseTimeRange(prevTime);
+  const c = parseTimeRange(currTime);
+  if (!p || !c) return { gap: null, inverted: false };
+
+  let cStart = c.start;
+  if (p.crossesMidnight) {
+    if (c.start < 6 * 60) cStart = c.start + 1440;
+  } else if (c.start < p.end && p.end >= 21 * 60 && c.start <= 4 * 60) {
+    const rolled = c.start + 1440 - p.end;
+    if (rolled > 0 && rolled <= 240) cStart = c.start + 1440;
+  }
+
+  const mins = cStart - p.end;
+  if (mins < 0) return { gap: null, inverted: true };
+  if (mins === 0 || mins > 12 * 60) return { gap: null, inverted: false };
+
+  const label = mins >= 60
+    ? `${Math.floor(mins / 60)} 小时${mins % 60 ? ` ${mins % 60} 分钟` : ""}`
+    : `${mins} 分钟`;
   return {
-    start: Number(m[1]) * 60 + Number(m[2]),
-    end: Number(m[3]) * 60 + Number(m[4]),
-    startLabel: `${m[1].padStart(2, "0")}:${m[2]}`,
-    endLabel: `${m[3].padStart(2, "0")}:${m[4]}`
+    gap: { mins, label, window: `${p.endLabel}–${c.startLabel}` },
+    inverted: false
   };
 }
 
 function calcGapInfo(prevTime, currTime) {
-  const p = parseTimeRange(prevTime);
-  const c = parseTimeRange(currTime);
-  if (!p || !c) return null;
-  const mins = c.start - p.end;
-  if (mins <= 0) return null;
-  const label = mins >= 60
-    ? `${Math.floor(mins / 60)} 小时${mins % 60 ? ` ${mins % 60} 分钟` : ""}`
-    : `${mins} 分钟`;
-  return { mins, label, window: `${p.endLabel}–${c.startLabel}` };
+  return analyzeGap(prevTime, currTime).gap;
 }
 
-function encodeSharePayload(data) {
+function encodeBase64Url(data) {
   const json = JSON.stringify(data);
   const bytes = new TextEncoder().encode(json);
   let binary = "";
@@ -102,7 +189,7 @@ function encodeSharePayload(data) {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function decodeSharePayload(str) {
+function decodeBase64Url(str) {
   const padded = str.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((str.length + 3) % 4);
   const binary = atob(padded);
   const bytes = new Uint8Array(binary.length);
@@ -111,31 +198,453 @@ function decodeSharePayload(str) {
   return JSON.parse(json);
 }
 
+function normalizeAltBranch(alt) {
+  if (!isPlainObject(alt)) return undefined;
+  const out = {};
+  const keys = ["time", "category", "title", "location", "mapQuery", "transit", "transferFromPrev", "transferTag", "note", "warning", "altLabel"];
+  keys.forEach((k) => {
+    if (typeof alt[k] === "string") out[k] = alt[k];
+  });
+  return Object.keys(out).length ? out : undefined;
+}
+
+function normalizeItem(it, fallbackId = "") {
+  const item = {
+    id: typeof it?.id === "string" && it.id.trim() ? it.id.trim() : (fallbackId || `custom-${Date.now()}`),
+    time: typeof it?.time === "string" ? it.time : "",
+    title: typeof it?.title === "string" ? it.title : "未命名事项",
+    category: typeof it?.category === "string" && CATEGORY_LABELS[it.category] ? it.category : "sight",
+    location: typeof it?.location === "string" ? it.location : "",
+    mapQuery: typeof it?.mapQuery === "string" ? it.mapQuery : (typeof it?.location === "string" ? it.location : ""),
+    transit: typeof it?.transit === "string" ? it.transit : "",
+    transferFromPrev: typeof it?.transferFromPrev === "string" ? it.transferFromPrev : "",
+    note: typeof it?.note === "string" ? it.note : "",
+    warning: typeof it?.warning === "string" ? it.warning : "",
+    done: Boolean(it?.done)
+  };
+  if (typeof it?.transferTag === "string" && it.transferTag) item.transferTag = it.transferTag;
+  if (typeof it?.bothAltTransfer === "string") item.bothAltTransfer = it.bothAltTransfer;
+  if (typeof it?.rainAltTransfer === "string") item.rainAltTransfer = it.rainAltTransfer;
+  if (typeof it?.noTicketAltTransfer === "string") item.noTicketAltTransfer = it.noTicketAltTransfer;
+  ALT_BRANCH_KEYS.forEach((k) => {
+    const normalized = normalizeAltBranch(it?.[k]);
+    if (normalized) item[k] = normalized;
+  });
+  return item;
+}
+
+// 统一校验并补齐缺失分区，防止旧数据、损坏同步串或残缺 JSON 导致白屏
+function normalizeTripData(incoming) {
+  if (!isPlainObject(incoming)) return null;
+  const recognizedKeys = ["meta", "bookings", "alarms", "days", "food", "packing", "insights", "quickNotes"];
+  if (!recognizedKeys.some((k) => k in incoming)) return null;
+
+  const base = deepClone(DEFAULT_TRIP_DATA);
+
+  if (isPlainObject(incoming.meta)) {
+    base.meta = {
+      ...base.meta,
+      ...incoming.meta,
+      dietRules: Array.isArray(incoming.meta.dietRules)
+        ? incoming.meta.dietRules.map((r) => String(r ?? "")).filter(Boolean)
+        : base.meta.dietRules
+    };
+  }
+
+  if (Array.isArray(incoming.bookings)) {
+    const validBookings = incoming.bookings.filter(isPlainObject).map((b, idx) => ({
+      id: typeof b.id === "string" && b.id ? b.id : `bk-${idx + 1}`,
+      type: typeof b.type === "string" ? b.type : "hotel",
+      status: b.status === "confirmed" ? "confirmed" : "pending",
+      title: String(b.title ?? ""),
+      badge: String(b.badge ?? ""),
+      spec: String(b.spec ?? ""),
+      price: String(b.price ?? ""),
+      address: String(b.address ?? ""),
+      mapQuery: String(b.mapQuery ?? b.address ?? "长沙"),
+      notes: Array.isArray(b.notes) ? b.notes.map((n) => String(n ?? "")) : []
+    }));
+    if (validBookings.length) base.bookings = validBookings;
+  }
+
+  if (Array.isArray(incoming.alarms)) {
+    const validAlarms = incoming.alarms.filter(isPlainObject).map((a, idx) => ({
+      id: typeof a.id === "string" && a.id ? a.id : `al-${idx + 1}`,
+      date: String(a.date ?? ""),
+      time: String(a.time ?? "09:00"),
+      remindMinutes: Number.isFinite(Number(a.remindMinutes)) ? Number(a.remindMinutes) : 10,
+      title: String(a.title ?? ""),
+      channel: String(a.channel ?? ""),
+      detail: String(a.detail ?? ""),
+      priority: typeof a.priority === "string" ? a.priority : "high",
+      done: Boolean(a.done)
+    }));
+    if (validAlarms.length) base.alarms = validAlarms;
+  }
+
+  if (Array.isArray(incoming.days)) {
+    const validDays = incoming.days.filter(isPlainObject).map((d, idx) => {
+      const fallbackDay = base.days[idx] || base.days[0];
+      const rawItems = Array.isArray(d.items) ? d.items.filter(isPlainObject) : (fallbackDay?.items || []);
+      return {
+        id: typeof d.id === "string" && d.id ? d.id : (fallbackDay?.id || `day-${idx + 1}`),
+        date: typeof d.date === "string" ? d.date : (fallbackDay?.date || ""),
+        label: typeof d.label === "string" ? d.label : (fallbackDay?.label || `Day ${idx + 1}`),
+        weekday: typeof d.weekday === "string" ? d.weekday : (fallbackDay?.weekday || ""),
+        theme: typeof d.theme === "string" ? d.theme : (fallbackDay?.theme || ""),
+        summary: typeof d.summary === "string" ? d.summary : (fallbackDay?.summary || ""),
+        items: rawItems.map((it, i) => normalizeItem(it, `${d.id || `d${idx + 1}`}-${i + 1}`))
+      };
+    });
+    if (validDays.length) base.days = validDays;
+  }
+
+  if (isPlainObject(incoming.food)) {
+    if (Array.isArray(incoming.food.picks)) {
+      const picks = incoming.food.picks.filter(isPlainObject).map((f) => ({
+        name: String(f.name ?? ""),
+        category: String(f.category ?? "meal"),
+        area: String(f.area ?? ""),
+        mustOrder: String(f.mustOrder ?? ""),
+        avoid: String(f.avoid ?? ""),
+        tip: String(f.tip ?? ""),
+        mapQuery: String(f.mapQuery ?? f.name ?? "长沙")
+      }));
+      if (picks.length) base.food.picks = picks;
+    }
+    if (Array.isArray(incoming.food.blacklist)) {
+      const blacklist = incoming.food.blacklist.filter(isPlainObject).map((b) => ({
+        name: String(b.name ?? ""),
+        reason: String(b.reason ?? "")
+      }));
+      if (blacklist.length) base.food.blacklist = blacklist;
+    }
+  }
+
+  if (Array.isArray(incoming.packing)) {
+    base.packing = incoming.packing
+      .filter((p) => isPlainObject(p) && typeof p.text === "string" && p.text.trim())
+      .map((p, idx) => ({
+        id: typeof p.id === "string" && p.id ? p.id : `pk-imp-${idx + 1}`,
+        group: typeof p.group === "string" && p.group.trim() ? p.group.trim() : "自添项",
+        text: p.text.trim(),
+        done: Boolean(p.done)
+      }));
+  }
+
+  if (Array.isArray(incoming.insights)) {
+    const validInsights = incoming.insights.filter(isPlainObject).map((ins) => ({
+      title: String(ins.title ?? ""),
+      detail: String(ins.detail ?? "")
+    }));
+    if (validInsights.length) base.insights = validInsights;
+  }
+
+  if (typeof incoming.quickNotes === "string") {
+    base.quickNotes = incoming.quickNotes;
+  }
+
+  return base;
+}
+
+// 生成紧凑差分包（仅编码相对 DEFAULT_TRIP_DATA 的变更，微信单条消息轻松发送）
+function buildTripDiff(trip) {
+  const def = DEFAULT_TRIP_DATA;
+  const diff = { v: 1 };
+
+  if ((trip.quickNotes || "") !== (def.quickNotes || "")) {
+    diff.n = trip.quickNotes || "";
+  }
+
+  const defAlarmsMap = new Map(def.alarms.map((a) => [a.id, a]));
+  const alarmsStructureChanged = trip.alarms.length !== def.alarms.length || trip.alarms.some((a) => {
+    const da = defAlarmsMap.get(a.id);
+    if (!da) return true;
+    return a.date !== da.date || a.time !== da.time || a.title !== da.title || a.channel !== da.channel || a.detail !== da.detail;
+  });
+  if (alarmsStructureChanged) {
+    diff.x = diff.x || {};
+    diff.x.alarms = trip.alarms;
+  } else {
+    const doneAlarms = trip.alarms.filter((a) => a.done).map((a) => a.id);
+    const defDoneAlarms = def.alarms.filter((a) => a.done).map((a) => a.id);
+    if (JSON.stringify(doneAlarms) !== JSON.stringify(defDoneAlarms)) {
+      diff.ad = doneAlarms;
+    }
+  }
+
+  const defPackIds = new Set(def.packing.map((p) => p.id));
+  const currPackIds = new Set(trip.packing.map((p) => p.id));
+  const removedPacks = def.packing.filter((p) => !currPackIds.has(p.id)).map((p) => p.id);
+  const addedPacks = trip.packing.filter((p) => !defPackIds.has(p.id)).map((p) => ({
+    id: p.id,
+    group: p.group,
+    text: p.text,
+    done: Boolean(p.done)
+  }));
+  const donePacks = trip.packing.filter((p) => p.done).map((p) => p.id);
+  const defDonePacks = def.packing.filter((p) => p.done).map((p) => p.id);
+  if (removedPacks.length) diff.pr = removedPacks;
+  if (addedPacks.length) diff.pa = addedPacks;
+  if (JSON.stringify(donePacks) !== JSON.stringify(defDonePacks)) diff.pd = donePacks;
+
+  const doneItems = trip.days.flatMap((d) => d.items).filter((i) => i.done).map((i) => i.id);
+  const defDoneItems = def.days.flatMap((d) => d.items).filter((i) => i.done).map((i) => i.id);
+  if (JSON.stringify(doneItems) !== JSON.stringify(defDoneItems)) {
+    diff.id = doneItems;
+  }
+
+  const dayDiffs = {};
+  trip.days.forEach((day) => {
+    const defDay = def.days.find((d) => d.id === day.id);
+    if (!defDay) return;
+    const defItemsMap = new Map(defDay.items.map((i) => [i.id, i]));
+    const defOrder = defDay.items.map((i) => i.id);
+    const currOrder = day.items.map((i) => i.id);
+
+    const edited = {};
+    const added = [];
+
+    day.items.forEach((it) => {
+      const dit = defItemsMap.get(it.id);
+      if (!dit) {
+        const clean = deepClone(it);
+        delete clean.done;
+        added.push(clean);
+        return;
+      }
+      const patch = {};
+      EDITABLE_ITEM_FIELDS.forEach((k) => {
+        if ((it[k] ?? "") !== (dit[k] ?? "")) {
+          patch[k] = it[k] ?? "";
+        }
+      });
+      ALT_BRANCH_KEYS.forEach((altKey) => {
+        const currAlt = it[altKey];
+        const defAlt = dit[altKey];
+        if (!currAlt && !defAlt) return;
+        if (JSON.stringify(currAlt || null) !== JSON.stringify(defAlt || null)) {
+          if (isPlainObject(currAlt) && isPlainObject(defAlt)) {
+            const subPatch = {};
+            const allKeys = new Set([...Object.keys(currAlt), ...Object.keys(defAlt)]);
+            allKeys.forEach((sk) => {
+              if ((currAlt[sk] ?? "") !== (defAlt[sk] ?? "")) {
+                subPatch[sk] = currAlt[sk] ?? "";
+              }
+            });
+            if (Object.keys(subPatch).length) patch[altKey] = subPatch;
+          } else {
+            patch[altKey] = currAlt || null;
+          }
+        }
+      });
+      if (Object.keys(patch).length) edited[it.id] = patch;
+    });
+
+    const dPatch = {};
+    if (JSON.stringify(currOrder) !== JSON.stringify(defOrder)) dPatch.o = currOrder;
+    if (Object.keys(edited).length) dPatch.e = edited;
+    if (added.length) dPatch.a = added;
+    if (Object.keys(dPatch).length) dayDiffs[day.id] = dPatch;
+  });
+  if (Object.keys(dayDiffs).length) diff.d = dayDiffs;
+
+  ["meta", "bookings", "food", "insights"].forEach((section) => {
+    if (JSON.stringify(trip[section]) !== JSON.stringify(def[section])) {
+      diff.x = diff.x || {};
+      diff.x[section] = trip[section];
+    }
+  });
+
+  return diff;
+}
+
+function applyTripDiff(diff) {
+  if (!isPlainObject(diff)) return null;
+  const base = deepClone(DEFAULT_TRIP_DATA);
+
+  if (typeof diff.n === "string") base.quickNotes = diff.n;
+
+  if (isPlainObject(diff.x)) {
+    ["meta", "bookings", "alarms", "food", "insights"].forEach((k) => {
+      if (diff.x[k] !== undefined) base[k] = diff.x[k];
+    });
+  }
+
+  if (Array.isArray(diff.ad)) {
+    const doneSet = new Set(diff.ad);
+    base.alarms.forEach((a) => { a.done = doneSet.has(a.id); });
+  }
+
+  if (Array.isArray(diff.pr)) {
+    const removedSet = new Set(diff.pr);
+    base.packing = base.packing.filter((p) => !removedSet.has(p.id));
+  }
+  if (Array.isArray(diff.pa)) {
+    const existingIds = new Set(base.packing.map((p) => p.id));
+    diff.pa.forEach((p) => {
+      if (isPlainObject(p) && typeof p.id === "string" && typeof p.text === "string" && p.text.trim() && !existingIds.has(p.id)) {
+        existingIds.add(p.id);
+        base.packing.push({
+          id: p.id,
+          group: typeof p.group === "string" && p.group.trim() ? p.group.trim() : "自添项",
+          text: p.text.trim(),
+          done: Boolean(p.done)
+        });
+      }
+    });
+  }
+  if (Array.isArray(diff.pd)) {
+    const doneSet = new Set(diff.pd);
+    base.packing.forEach((p) => { p.done = doneSet.has(p.id); });
+  }
+
+  if (isPlainObject(diff.d)) {
+    base.days.forEach((day) => {
+      const dPatch = diff.d[day.id];
+      if (!isPlainObject(dPatch)) return;
+      const itemMap = new Map(day.items.map((i) => [i.id, i]));
+
+      if (isPlainObject(dPatch.e)) {
+        Object.entries(dPatch.e).forEach(([itemId, patch]) => {
+          const target = itemMap.get(itemId);
+          if (!target || !isPlainObject(patch)) return;
+          Object.entries(patch).forEach(([k, val]) => {
+            if (ALT_BRANCH_KEYS.includes(k)) {
+              if (val === null) delete target[k];
+              else if (isPlainObject(val)) target[k] = { ...(target[k] || {}), ...val };
+            } else {
+              target[k] = val;
+            }
+          });
+        });
+      }
+
+      if (Array.isArray(dPatch.a)) {
+        dPatch.a.forEach((rawAdded) => {
+          if (!isPlainObject(rawAdded)) return;
+          const added = normalizeItem(rawAdded);
+          if (!itemMap.has(added.id)) {
+            itemMap.set(added.id, added);
+            if (!Array.isArray(dPatch.o)) day.items.push(added);
+          }
+        });
+      }
+
+      if (Array.isArray(dPatch.o)) {
+        day.items = dPatch.o.map((id) => itemMap.get(id)).filter(Boolean);
+      }
+    });
+  }
+
+  if (Array.isArray(diff.id)) {
+    const doneSet = new Set(diff.id);
+    base.days.forEach((d) => d.items.forEach((i) => { i.done = doneSet.has(i.id); }));
+  }
+
+  return normalizeTripData(base);
+}
+
+function encodeSharePayload(data) {
+  return `d.${encodeBase64Url(buildTripDiff(data))}`;
+}
+
+function decodeSharePayload(str) {
+  const raw = String(str || "").trim();
+  if (!raw) return null;
+  if (raw.startsWith("d.")) {
+    const parsedDiff = decodeBase64Url(raw.slice(2));
+    return applyTripDiff(parsedDiff);
+  }
+  const parsedFull = decodeBase64Url(raw);
+  return normalizeTripData(parsedFull);
+}
+
 function loadTrip() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.days)) return parsed;
+      const parsed = normalizeTripData(JSON.parse(raw));
+      if (parsed) return { trip: parsed, migrated: false };
     }
+
     const fresh = deepClone(DEFAULT_TRIP_DATA);
-    // 升级版本时平滑保留用户已勾选状态与随手记，不丢失个人操作
-    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (legacyRaw) {
-      const old = JSON.parse(legacyRaw);
-      if (old && typeof old === "object") {
-        if (typeof old.quickNotes === "string") fresh.quickNotes = old.quickNotes;
-        const doneAlarms = new Set((old.alarms || []).filter((a) => a.done).map((a) => a.id));
-        fresh.alarms.forEach((a) => { if (doneAlarms.has(a.id)) a.done = true; });
-        const donePacks = new Set((old.packing || []).filter((p) => p.done).map((p) => p.id));
-        fresh.packing.forEach((p) => { if (donePacks.has(p.id)) p.done = true; });
-        const doneItems = new Set((old.days || []).flatMap((d) => d.items || []).filter((i) => i.done).map((i) => i.id));
-        fresh.days.forEach((d) => d.items.forEach((i) => { if (doneItems.has(i.id)) i.done = true; }));
+    for (const legacyKey of LEGACY_STORAGE_KEYS) {
+      const legacyRaw = localStorage.getItem(legacyKey);
+      if (!legacyRaw) continue;
+      let old = null;
+      try {
+        old = JSON.parse(legacyRaw);
+      } catch {
+        continue;
       }
+      if (!isPlainObject(old)) continue;
+
+      // 升级版本时平滑保留随手记、勾选状态、自添打包项（pk-*）与自添行程项（custom-*）
+      if (typeof old.quickNotes === "string") fresh.quickNotes = old.quickNotes;
+
+      const oldAlarms = Array.isArray(old.alarms) ? old.alarms : [];
+      const doneAlarms = new Set(oldAlarms.filter((a) => a && a.done).map((a) => a.id));
+      fresh.alarms.forEach((a) => { if (doneAlarms.has(a.id)) a.done = true; });
+
+      const oldPacking = Array.isArray(old.packing) ? old.packing : [];
+      const donePacks = new Set(oldPacking.filter((p) => p && p.done).map((p) => p.id));
+      const defaultPackIds = new Set(fresh.packing.map((p) => p.id));
+      fresh.packing.forEach((p) => { if (donePacks.has(p.id)) p.done = true; });
+      const seenCustomPackIds = new Set();
+      oldPacking.forEach((p) => {
+        if (
+          isPlainObject(p) &&
+          typeof p.id === "string" &&
+          p.id.startsWith("pk-") &&
+          !defaultPackIds.has(p.id) &&
+          !seenCustomPackIds.has(p.id) &&
+          typeof p.text === "string" &&
+          p.text.trim()
+        ) {
+          seenCustomPackIds.add(p.id);
+          fresh.packing.push({
+            id: p.id,
+            group: typeof p.group === "string" && p.group.trim() ? p.group.trim() : "自添项",
+            text: p.text.trim(),
+            done: Boolean(p.done)
+          });
+        }
+      });
+
+      const oldDays = Array.isArray(old.days) ? old.days : [];
+      const doneItems = new Set(
+        oldDays
+          .flatMap((d) => (Array.isArray(d?.items) ? d.items : []))
+          .filter((i) => i && i.done)
+          .map((i) => i.id)
+      );
+      fresh.days.forEach((d) => d.items.forEach((i) => { if (doneItems.has(i.id)) i.done = true; }));
+
+      const seenCustomItemIds = new Set();
+      oldDays.forEach((oldDay, idx) => {
+        const items = Array.isArray(oldDay?.items) ? oldDay.items : [];
+        const targetDay = fresh.days.find((d) => d.id === oldDay?.id) || fresh.days[idx] || fresh.days[0];
+        if (!targetDay) return;
+        items.forEach((it) => {
+          if (
+            isPlainObject(it) &&
+            typeof it.id === "string" &&
+            it.id.startsWith("custom-") &&
+            !seenCustomItemIds.has(it.id)
+          ) {
+            seenCustomItemIds.add(it.id);
+            targetDay.items.push(normalizeItem(it));
+          }
+        });
+      });
+
+      return { trip: fresh, migrated: true };
     }
-    return fresh;
+
+    return { trip: fresh, migrated: false };
   } catch {
-    return deepClone(DEFAULT_TRIP_DATA);
+    return { trip: deepClone(DEFAULT_TRIP_DATA), migrated: false };
   }
 }
 
@@ -149,8 +658,10 @@ function loadVault() {
   }
 }
 
+const initialLoaded = loadTrip();
+
 const state = {
-  trip: loadTrip(),
+  trip: initialLoaded.trip,
   vault: loadVault(),
   tab: "itinerary", // itinerary | map | checklist | food | notes
   dayFilter: "all", // all | day-1 | day-2 | day-3
@@ -167,20 +678,6 @@ const state = {
   pendingSyncData: null
 };
 
-(function checkSyncHash() {
-  const hash = window.location.hash || "";
-  if (hash.startsWith("#sync=")) {
-    try {
-      const incoming = decodeSharePayload(hash.slice(6));
-      if (incoming && Array.isArray(incoming.days)) {
-        state.pendingSyncData = incoming;
-      }
-    } catch {
-      // 忽略无效串
-    }
-  }
-})();
-
 function saveTrip() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.trip));
@@ -188,6 +685,30 @@ function saveTrip() {
     toast("浏览器存储空间不足，请导出 JSON 备份");
   }
 }
+
+if (initialLoaded.migrated) {
+  saveTrip();
+}
+
+function checkSyncHash() {
+  const hash = window.location.hash || "";
+  if (hash.startsWith("#sync=")) {
+    try {
+      const incoming = decodeSharePayload(hash.slice(6));
+      if (incoming) {
+        state.pendingSyncData = incoming;
+      }
+    } catch {
+      // 忽略无效同步串
+    }
+  }
+}
+
+checkSyncHash();
+window.addEventListener("hashchange", () => {
+  checkSyncHash();
+  if (state.pendingSyncData) render();
+});
 
 function saveVault() {
   try {
@@ -206,6 +727,16 @@ function toast(msg) {
   toastTimer = setTimeout(() => { root.innerHTML = ""; }, 2400);
 }
 
+// 统一按东八区（Asia/Shanghai，固定 UTC+8 无夏令时）计算自然日差，杜绝 Math.ceil 误报「明天」
+function getShanghaiDayDiff(targetDateStr, now = new Date()) {
+  const m = String(targetDateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const targetUtcDay = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const shifted = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+  const todayUtcDay = Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate());
+  return Math.round((targetUtcDay - todayUtcDay) / 86400000);
+}
+
 function getNextUrgentNotice() {
   const now = new Date();
   const pendingAlarms = state.trip.alarms
@@ -216,9 +747,12 @@ function getNextUrgentNotice() {
 
   const upcoming = pendingAlarms.find((a) => a.dt.getTime() > now.getTime() - 3600 * 1000);
   if (upcoming) {
-    const diffMs = upcoming.dt.getTime() - now.getTime();
-    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-    const badge = diffMs <= 0 ? "就在今天" : diffDays === 1 ? "明天" : `${diffDays} 天后`;
+    const diffDays = getShanghaiDayDiff(upcoming.date, now);
+    const badge = diffDays === null || diffDays <= 0
+      ? "今天"
+      : diffDays === 1
+        ? "明天"
+        : `${diffDays} 天后`;
     return {
       urgent: true,
       label: `下一节点 · ${badge}`,
@@ -227,11 +761,12 @@ function getNextUrgentNotice() {
     };
   }
 
-  const tripStart = new Date(`${state.trip.meta.startDate}T09:00:00+08:00`);
-  const daysLeft = Math.ceil((tripStart.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  const daysLeft = getShanghaiDayDiff(state.trip.meta.startDate, now);
   return {
     urgent: false,
-    label: daysLeft > 0 ? `距出发还有 ${daysLeft} 天` : "祝长沙旅途愉快",
+    label: daysLeft !== null && daysLeft > 0
+      ? `距出发还有 ${daysLeft} 天`
+      : (daysLeft === 0 ? "今天出发 · 祝旅途愉快" : "祝长沙旅途愉快"),
     time: "1/1 – 1/3",
     text: "行前抢票与预约均已核对完成"
   };
@@ -245,6 +780,97 @@ function countStats() {
     items: `${doneItems}/${allItems.length}`,
     pendingAlarms: state.trip.alarms.length - doneAlarms
   };
+}
+
+// 四情景统一解析器：支持 bothAlt / rainAlt / noTicketAlt 与三档转场路线覆盖
+function resolveItemView(item) {
+  const both = state.rainMode && state.noMuseumTicket;
+  let activeAltKey = null;
+  if (both && isPlainObject(item.bothAlt)) activeAltKey = "bothAlt";
+  else if (state.rainMode && isPlainObject(item.rainAlt)) activeAltKey = "rainAlt";
+  else if (state.noMuseumTicket && isPlainObject(item.noTicketAlt)) activeAltKey = "noTicketAlt";
+
+  const activeAlt = activeAltKey ? item[activeAltKey] : null;
+
+  let transferKey = "transferFromPrev";
+  let transferFromPrev = item.transferFromPrev || "";
+
+  if (both && typeof item.bothAltTransfer === "string") {
+    transferKey = "bothAltTransfer";
+    transferFromPrev = item.bothAltTransfer;
+  } else if (state.rainMode && !both && typeof item.rainAltTransfer === "string") {
+    transferKey = "rainAltTransfer";
+    transferFromPrev = item.rainAltTransfer;
+  } else if (state.noMuseumTicket && !both && typeof item.noTicketAltTransfer === "string") {
+    transferKey = "noTicketAltTransfer";
+    transferFromPrev = item.noTicketAltTransfer;
+  } else if (activeAlt && typeof activeAlt.transferFromPrev === "string") {
+    transferKey = `${activeAltKey}.transferFromPrev`;
+    transferFromPrev = activeAlt.transferFromPrev;
+  } else if (both && typeof item.rainAltTransfer === "string") {
+    transferKey = "rainAltTransfer";
+    transferFromPrev = item.rainAltTransfer;
+  } else if (both && typeof item.noTicketAltTransfer === "string") {
+    transferKey = "noTicketAltTransfer";
+    transferFromPrev = item.noTicketAltTransfer;
+  }
+
+  const altLabel = (activeAlt && activeAlt.altLabel) || (
+    activeAltKey === "bothAlt"
+      ? "雨雪 + 无票"
+      : activeAltKey === "rainAlt"
+        ? "雨雪 B 计划"
+        : activeAltKey === "noTicketAlt"
+          ? "省博平替"
+          : ""
+  );
+
+  const time = (activeAlt && activeAlt.time) || item.time || "";
+  const category = (activeAlt && activeAlt.category) || item.category || "sight";
+  const title = (activeAlt && activeAlt.title !== undefined) ? activeAlt.title : (item.title || "");
+  const location = (activeAlt && activeAlt.location !== undefined) ? activeAlt.location : (item.location || "");
+  const mapQuery = (activeAlt && activeAlt.mapQuery) || (activeAlt && activeAlt.location) || item.mapQuery || item.location || "";
+  const transit = (activeAlt && activeAlt.transit !== undefined) ? activeAlt.transit : (item.transit || "");
+  const transferTag = (activeAlt && activeAlt.transferTag) || item.transferTag || "转场";
+  const note = (activeAlt && activeAlt.note !== undefined) ? activeAlt.note : (item.note || "");
+  const warning = (activeAlt && activeAlt.warning !== undefined) ? activeAlt.warning : (item.warning || "");
+
+  return {
+    activeAltKey,
+    activeAlt,
+    altLabel,
+    transferKey,
+    time,
+    category,
+    title,
+    location,
+    mapQuery,
+    transit,
+    transferFromPrev,
+    transferTag,
+    note,
+    warning
+  };
+}
+
+function syncSelectedMapNode() {
+  if (state.mapDay === "all") return;
+  const routes = getDayRoutes(state.rainMode, state.noMuseumTicket);
+  const route = routes?.[state.mapDay];
+  if (route && Array.isArray(route.stops) && route.stops.length && !route.stops.includes(state.selectedMapNode)) {
+    state.selectedMapNode = route.stops[0];
+  }
+}
+
+function getSuggestedNewTime(dayId) {
+  const day = state.trip.days.find((d) => d.id === dayId);
+  const lastItem = day?.items?.[day.items.length - 1];
+  if (!lastItem) return "14:00 – 15:30";
+  const parsed = parseTimeRange(resolveItemView(lastItem).time);
+  if (!parsed || parsed.crossesMidnight || parsed.end > 22 * 60 + 30) return "14:00 – 15:30";
+  const start = parsed.end + 15;
+  const end = Math.min(start + 60, 23 * 60 + 45);
+  return `${formatClock(start)} – ${formatClock(end)}`;
 }
 
 function renderHero() {
@@ -296,7 +922,7 @@ function renderDesktopSidebar() {
     <aside class="desktop-sidebar">
       <nav class="desktop-nav" aria-label="主导航">
         ${renderNavBtn("itinerary", ICONS.calendar, "三日行程", stats.items)}
-        ${renderNavBtn("map", ICONS.map, "卡通路线图", "10 地标")}
+        ${renderNavBtn("map", ICONS.map, "卡通路线图", `${Object.keys(MAP_NODES).length} 地标`)}
         ${renderNavBtn("checklist", ICONS.checkSquare, "核对与抢票", stats.pendingAlarms > 0 ? `待办 ${stats.pendingAlarms}` : "已齐")}
         ${renderNavBtn("food", ICONS.utensils, "吃逛与伴手礼", `${state.trip.food.picks.length} 项`)}
         ${renderNavBtn("notes", ICONS.book, "笔记与同步", "本地")}
@@ -335,9 +961,10 @@ function renderNavBtn(tabKey, icon, label, count) {
 function renderMobileNav() {
   const items = [
     { key: "itinerary", icon: ICONS.calendar, label: "行程" },
-    { key: "map", icon: ICONS.map, label: "卡通地图" },
+    { key: "map", icon: ICONS.map, label: "地图" },
     { key: "checklist", icon: ICONS.checkSquare, label: "核对" },
-    { key: "food", icon: ICONS.utensils, label: "吃逛" }
+    { key: "food", icon: ICONS.utensils, label: "吃逛" },
+    { key: "notes", icon: ICONS.book, label: "笔记" }
   ];
   return `
     <div class="mobile-nav-wrap">
@@ -373,20 +1000,42 @@ function renderSyncBanner() {
 
 function renderItemEditor(dayId, item) {
   const isNew = !item;
-  const v = item || {
-    id: "",
-    time: "14:00 – 15:30",
-    title: "",
-    category: "sight",
-    location: "",
-    mapQuery: "",
-    transferFromPrev: "",
-    transit: "",
-    note: "",
-    warning: ""
-  };
+  const resolved = item ? resolveItemView(item) : null;
+  const v = resolved
+    ? {
+        id: item.id,
+        time: resolved.time,
+        title: resolved.title,
+        category: resolved.category,
+        location: resolved.location,
+        transferFromPrev: resolved.transferFromPrev,
+        transit: resolved.transit,
+        note: resolved.note,
+        warning: resolved.warning
+      }
+    : {
+        id: "",
+        time: getSuggestedNewTime(dayId),
+        title: "",
+        category: "sight",
+        location: "",
+        transferFromPrev: "",
+        transit: "",
+        note: "",
+        warning: ""
+      };
+
+  const altKey = resolved?.activeAltKey || "";
+  const transferKey = resolved?.transferKey || "transferFromPrev";
+
   return `
-    <form class="editor-panel" data-form="${isNew ? "add-item" : "edit-item"}" data-day-id="${esc(dayId)}" data-item-id="${esc(v.id)}">
+    <form class="editor-panel"
+      data-form="${isNew ? "add-item" : "edit-item"}"
+      data-day-id="${esc(dayId)}"
+      data-item-id="${esc(v.id)}"
+      data-alt-key="${esc(altKey)}"
+      data-transfer-key="${esc(transferKey)}">
+      ${altKey ? `<p class="editor-branch-hint">正在编辑「${esc(resolved.altLabel)}」情景分支，保存后仅更新当前方案，不影响晴天主行程。</p>` : ""}
       <div class="form-grid">
         <div class="field">
           <label>时间段</label>
@@ -445,7 +1094,7 @@ function renderItineraryView() {
     <header class="view-header">
       <div>
         <h2 class="view-title">三日行程手账</h2>
-        <p class="view-sub">河东开福寺城际为大本营，错峰反挤；点击右上角可随时修改行程。</p>
+        <p class="view-sub">河东开福寺城际为大本营，错峰反挤；点「修改行程」可随时增删调序。</p>
       </div>
       <button type="button" class="btn ${state.editMode ? "btn-primary" : "btn-soft"} btn-sm" data-action="toggle-edit-mode">
         ${state.editMode ? ICONS.check : ICONS.edit}
@@ -488,6 +1137,7 @@ function renderItineraryView() {
 
     ${daysToShow.map((day) => {
       const doneCnt = day.items.filter((i) => i.done).length;
+      const resolvedItems = day.items.map((item) => ({ item, view: resolveItemView(item) }));
       return `
         <section class="day-block" aria-label="${esc(day.label)}">
           <div class="day-head">
@@ -505,28 +1155,16 @@ function renderItineraryView() {
           </div>
 
           <ol class="timeline">
-            ${day.items.map((item, idx) => {
-              const useRain = state.rainMode && item.rainAlt;
-              const useNoTicket = state.noMuseumTicket && item.noTicketAlt;
-              const activeAlt = useRain ? item.rainAlt : (useNoTicket ? item.noTicketAlt : null);
-              const viewTime = (activeAlt && activeAlt.time) || item.time;
-              const viewTitle = activeAlt ? activeAlt.title : item.title;
-              const viewLoc = activeAlt ? activeAlt.location : item.location;
-              const viewQuery = activeAlt ? activeAlt.mapQuery : (item.mapQuery || item.location);
-              const viewTransit = activeAlt ? activeAlt.transit : item.transit;
-              const viewTransfer = (activeAlt && activeAlt.transferFromPrev) || item.transferFromPrev || "";
-              const viewTransferTag = (activeAlt && activeAlt.transferTag) || item.transferTag || "转场";
-              const viewNote = activeAlt ? activeAlt.note : item.note;
-              const viewWarn = activeAlt ? activeAlt.warning : item.warning;
+            ${resolvedItems.map(({ item, view }, idx) => {
               const isEditing = state.editingItemId === item.id;
 
               let transferHtml = "";
               if (idx > 0) {
-                const prevItem = day.items[idx - 1];
-                const prevAlt = (state.rainMode && prevItem.rainAlt) ? prevItem.rainAlt : ((state.noMuseumTicket && prevItem.noTicketAlt) ? prevItem.noTicketAlt : null);
-                const prevTime = (prevAlt && prevAlt.time) || prevItem.time;
-                const gap = calcGapInfo(prevTime, viewTime);
-                if (gap || viewTransfer) {
+                const prevView = resolvedItems[idx - 1].view;
+                const { gap, inverted } = analyzeGap(prevView.time, view.time);
+                const trimmedTransfer = String(view.transferFromPrev || "").trim();
+                // 时间倒挂且无正间隔时隐藏静态旧转场，避免出现空「转场」胶囊或错位起点
+                if (gap || (trimmedTransfer && !inverted)) {
                   transferHtml = `
                     <li class="timeline-transfer" aria-label="转场时间">
                       <div class="transfer-rail" aria-hidden="true">
@@ -535,10 +1173,10 @@ function renderItineraryView() {
                       <div class="transfer-card">
                         <span class="transfer-badge tabular">
                           ${ICONS.train}
-                          <span>${esc(viewTransferTag)}${gap ? ` ${esc(gap.label)}` : ""}</span>
+                          <span>${esc(view.transferTag)}${gap ? ` ${esc(gap.label)}` : ""}</span>
                           ${gap ? `<span class="transfer-window">${esc(gap.window)}</span>` : ""}
                         </span>
-                        ${viewTransfer ? `<span class="transfer-desc">${esc(viewTransfer)}</span>` : ""}
+                        ${trimmedTransfer ? `<span class="transfer-desc">${esc(trimmedTransfer)}</span>` : ""}
                       </div>
                     </li>
                   `;
@@ -547,18 +1185,18 @@ function renderItineraryView() {
 
               return `
                 ${transferHtml}
-                <li id="item-${esc(item.id)}" class="timeline-item ${item.done ? "is-done" : ""} ${activeAlt ? "is-alt" : ""} ${state.flashItemId === item.id ? "is-flash" : ""}">
+                <li id="item-${esc(item.id)}" class="timeline-item ${item.done ? "is-done" : ""} ${view.activeAlt ? "is-alt" : ""} ${state.flashItemId === item.id ? "is-flash" : ""}">
                   <button type="button" class="check-btn ${item.done ? "checked" : ""}"
-                    aria-label="标记完成：${esc(viewTitle)}"
+                    aria-label="标记完成：${esc(view.title)}"
                     data-action="toggle-item" data-day-id="${esc(day.id)}" data-item-id="${esc(item.id)}">
                     ${item.done ? ICONS.check : ""}
                   </button>
                   <div class="item-body">
                     <div class="item-top">
                       <div class="item-time-group">
-                        <span class="item-time">${esc(viewTime)}</span>
-                        <span class="cat-pill ${esc(item.category)}">${esc(CATEGORY_LABELS[item.category] || "事项")}</span>
-                        ${activeAlt ? `<span class="alt-pill">${useRain ? "雨雪 B 计划" : "省博平替"}</span>` : ""}
+                        <span class="item-time">${esc(view.time)}</span>
+                        <span class="cat-pill ${esc(view.category)}">${esc(CATEGORY_LABELS[view.category] || "事项")}</span>
+                        ${view.activeAlt ? `<span class="alt-pill">${esc(view.altLabel)}</span>` : ""}
                       </div>
                       ${state.editMode ? `
                         <div class="item-actions">
@@ -575,29 +1213,29 @@ function renderItineraryView() {
                       ` : ""}
                     </div>
 
-                    <h4 class="item-title">${esc(viewTitle)}</h4>
+                    <h4 class="item-title">${esc(view.title)}</h4>
 
-                    ${(viewLoc || viewTransit) ? `
+                    ${(view.location || view.transit) ? `
                       <div class="item-loc-row">
-                        ${viewLoc ? `
+                        ${view.location ? `
                           <span class="item-loc-piece">
                             ${ICONS.mapPin}
-                            <span>${esc(viewLoc)}</span>
-                            <a class="map-link" href="${amapUrl(viewQuery)}" target="_blank" rel="noopener noreferrer">
+                            <span>${esc(view.location)}</span>
+                            <a class="map-link" href="${amapUrl(view.mapQuery)}" target="_blank" rel="noopener noreferrer">
                               ${ICONS.navArrow}<span>高德</span>
                             </a>
                           </span>
                         ` : ""}
-                        ${viewTransit ? `<span class="item-loc-piece">${ICONS.train}<span>${esc(viewTransit)}</span></span>` : ""}
+                        ${view.transit ? `<span class="item-loc-piece">${ICONS.train}<span>${esc(view.transit)}</span></span>` : ""}
                       </div>
                     ` : ""}
 
-                    ${viewNote ? `<div class="item-note">${renderBulletLines(viewNote, "note-lines")}</div>` : ""}
+                    ${view.note ? `<div class="item-note">${renderBulletLines(view.note, "note-lines")}</div>` : ""}
 
-                    ${viewWarn ? `
+                    ${view.warning ? `
                       <div class="item-warning">
                         ${ICONS.alert}
-                        <div>${renderBreakLines(viewWarn)}</div>
+                        <div>${renderBreakLines(view.warning)}</div>
                       </div>
                     ` : ""}
 
@@ -626,7 +1264,7 @@ function renderMapView() {
     <header class="view-header">
       <div>
         <h2 class="view-title">长沙手绘卡通路线图</h2>
-        <p class="view-sub">真实河东 / 河西方位一目了然，自动联动上方晴雨与省博票务状态。</p>
+        <p class="view-sub">真实河东 / 河西方位一目了然，自动联动晴雨与省博票务状态。</p>
       </div>
       <div class="scenario-toggles">
         <button type="button" class="toggle-chip ${state.rainMode ? "active" : ""}" data-action="toggle-rain">
@@ -639,6 +1277,11 @@ function renderMapView() {
         </button>
       </div>
     </header>
+
+    <div class="map-mobile-hint-bar">
+      <span class="map-pan-pill">↔ 左右拖动看全图</span>
+      <span class="map-pan-sub">点任意卡通地标看详情与导航</span>
+    </div>
 
     ${renderCartoonMap({
       activeDay: state.mapDay,
@@ -659,9 +1302,14 @@ function renderChecklistView() {
         <h2 class="view-title">已订凭证 · 抢票闹钟 · 打包</h2>
         <p class="view-sub">酒店与舞剧已稳锁，剩下按时间红线逐个打勾即可。</p>
       </div>
-      <button type="button" class="btn btn-primary btn-sm" data-action="export-ics">
-        ${ICONS.bell}<span>导入 iPhone 日历 (.ics)</span>
-      </button>
+      <div class="header-actions">
+        <button type="button" class="btn btn-primary btn-sm" data-action="export-ics">
+          ${ICONS.bell}<span>导入日历 (.ics)</span>
+        </button>
+        <a class="btn btn-sm" href="changsha-2027-alarms.ics" download="changsha-2027-alarms.ics" title="微信内置浏览器如无法下载，点此静态直链">
+          ${ICONS.download}<span>直链 .ics</span>
+        </a>
+      </div>
     </header>
 
     <section class="section-block">
@@ -713,7 +1361,7 @@ function renderChecklistView() {
           </div>
           <div class="field">
             <label>1/3 返程高铁车次与座位</label>
-            <input data-vault="trainBack" value="${esc(state.vault.trainBack)}" placeholder="抢到后记下：如 G279 · 05车 12F" />
+            <input data-vault="trainBack" value="${esc(state.vault.trainBack)}" placeholder="抢到后记下：如 G1017 · 05车 12F" />
           </div>
         </div>
       </div>
@@ -722,7 +1370,10 @@ function renderChecklistView() {
     <section class="section-block">
       <div class="section-head">
         <h3 class="section-title">抢票与预约时间红线（${doneAlarms}/${state.trip.alarms.length}）</h3>
-        <button type="button" class="btn btn-sm" data-action="export-ics">${ICONS.download}<span>下载 .ics</span></button>
+        <div class="inline-btn-group">
+          <button type="button" class="btn btn-sm" data-action="export-ics">${ICONS.download}<span>导出 .ics</span></button>
+          <a class="btn btn-sm" href="changsha-2027-alarms.ics" download="changsha-2027-alarms.ics" title="微信内置浏览器备用直链">${ICONS.bell}<span>直链 .ics</span></a>
+        </div>
       </div>
       <ul class="check-list">
         ${state.trip.alarms.map((a) => `
@@ -751,19 +1402,17 @@ function renderChecklistView() {
       </div>
       <ul class="check-list">
         ${state.trip.packing.map((p) => `
-          <li class="check-row ${p.done ? "is-done" : ""}">
+          <li class="check-row check-row-pack ${p.done ? "is-done" : ""}">
             <button type="button" class="check-btn ${p.done ? "checked" : ""}"
               aria-label="勾选物品：${esc(p.text)}"
               data-action="toggle-pack" data-pack-id="${esc(p.id)}">
               ${p.done ? ICONS.check : ""}
             </button>
-            <div class="row-head">
-              <span class="row-title" style="font-weight:500;">
-                <span class="cat-pill" style="margin-right:8px;">${esc(p.group)}</span>${esc(p.text)}
-              </span>
-              <button type="button" class="btn btn-icon btn-sm" title="移除" aria-label="移除物品"
-                data-action="delete-pack" data-pack-id="${esc(p.id)}">${ICONS.trash}</button>
+            <div class="pack-text">
+              <span class="cat-pill pack-group-pill">${esc(p.group)}</span><span class="row-title pack-title">${esc(p.text)}</span>
             </div>
+            <button type="button" class="btn btn-icon btn-sm pack-del-btn" title="移除" aria-label="移除物品"
+              data-action="delete-pack" data-pack-id="${esc(p.id)}">${ICONS.trash}</button>
           </li>
         `).join("")}
       </ul>
@@ -779,7 +1428,7 @@ function renderFoodView() {
   const categories = [
     { key: "all", label: "全部" },
     { key: "gift", label: "伴手礼" },
-    { key: "spa", label: "具体足浴" },
+    { key: "spa", label: "足浴按摩" },
     { key: "shop", label: "顺路好店" },
     { key: "delivery", label: "夜宵外卖" },
     { key: "meal", label: "正餐湘菜" },
@@ -878,18 +1527,23 @@ function renderNotesView() {
           <button type="button" class="btn btn-primary" data-action="make-share-link">${ICONS.share}<span>生成同步链接并复制</span></button>
           <button type="button" class="btn" data-action="export-json">${ICONS.download}<span>导出 JSON</span></button>
           <label class="btn" style="cursor:pointer;">
-            <span>导入 JSON</span>
+            ${ICONS.upload}<span>导入 JSON</span>
             <input type="file" accept="application/json" data-action="import-json" style="display:none;" />
           </label>
           <button type="button" class="btn btn-danger" data-action="reset-trip">${ICONS.refresh}<span>恢复初始方案</span></button>
         </div>
-        ${state.shareLink ? `<div class="share-output">${esc(state.shareLink)}</div>` : ""}
+        ${state.shareLink ? `
+          <div class="share-output-row">
+            <input type="text" readonly class="share-url-input" value="${esc(state.shareLink)}" aria-label="跨设备同步链接" data-action="select-share-link" />
+            <button type="button" class="btn btn-sm" data-action="copy-share-link">${ICONS.share}<span>复制</span></button>
+          </div>
+        ` : ""}
       </div>
     </section>
 
     <section class="section-block">
       <div class="section-head">
-        <h3 class="section-title">为什么这么排？4 条调研定调</h3>
+        <h3 class="section-title">为什么这么排？${state.trip.insights.length} 条调研定调</h3>
       </div>
       <div class="traps-grid">
         ${state.trip.insights.map((ins) => `
@@ -903,9 +1557,15 @@ function renderNotesView() {
   `;
 }
 
-function render() {
+function render(opts = {}) {
   const app = document.getElementById("app");
   if (!app) return;
+
+  const prevMapWrap = app.querySelector(".map-canvas-wrap, .map-stage");
+  const prevStepStrip = app.querySelector(".map-step-strip, .map-steps");
+  const savedMapScroll = prevMapWrap ? prevMapWrap.scrollLeft : null;
+  const savedStepScroll = prevStepStrip ? prevStepStrip.scrollLeft : null;
+
   let mainHtml = "";
   if (state.tab === "itinerary") mainHtml = renderItineraryView();
   else if (state.tab === "map") mainHtml = renderMapView();
@@ -924,6 +1584,23 @@ function render() {
     </div>
     ${renderMobileNav()}
   `;
+
+  if (state.tab === "map") {
+    const nextMapWrap = app.querySelector(".map-canvas-wrap, .map-stage");
+    const nextStepStrip = app.querySelector(".map-step-strip, .map-steps");
+    if (nextMapWrap && nextMapWrap.scrollWidth > nextMapWrap.clientWidth) {
+      if (opts.centerMap || savedMapScroll === null) {
+        const node = MAP_NODES[state.selectedMapNode];
+        const ratio = node ? Math.min(1, Math.max(0, node.x / 800)) : 0.5;
+        nextMapWrap.scrollLeft = Math.max(0, Math.round(nextMapWrap.scrollWidth * ratio - nextMapWrap.clientWidth / 2));
+      } else {
+        nextMapWrap.scrollLeft = savedMapScroll;
+      }
+    }
+    if (nextStepStrip && savedStepScroll !== null && !opts.centerMap) {
+      nextStepStrip.scrollLeft = savedStepScroll;
+    }
+  }
 }
 
 const appEl = document.getElementById("app");
@@ -939,7 +1616,8 @@ appEl.addEventListener("click", (e) => {
   const mapDayBtn = e.target.closest("[data-map-day]");
   if (mapDayBtn && !mapDayBtn.dataset.action) {
     state.mapDay = mapDayBtn.dataset.mapDay;
-    render();
+    syncSelectedMapNode();
+    render({ centerMap: true });
     return;
   }
 
@@ -948,7 +1626,8 @@ appEl.addEventListener("click", (e) => {
     state.tab = tabBtn.dataset.tab;
     state.editingItemId = null;
     state.addingDayId = null;
-    render();
+    if (state.tab === "map") syncSelectedMapNode();
+    render({ centerMap: state.tab === "map" });
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
@@ -974,13 +1653,21 @@ appEl.addEventListener("click", (e) => {
   if (action === "open-map") {
     state.tab = "map";
     state.mapDay = actionEl.dataset.mapDay || "day-1";
-    render();
+    syncSelectedMapNode();
+    render({ centerMap: true });
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
 
   if (action === "jump-to-item") {
-    const targetId = actionEl.dataset.itemId;
+    const rawItemId = actionEl.dataset.itemId || "";
+    const node = MAP_NODES[actionEl.dataset.nodeId || state.selectedMapNode];
+    const byDay = node?.jumpItemByDay?.[state.mapDay];
+    const resolvedByDay = typeof byDay === "function" ? byDay(state.rainMode, state.noMuseumTicket) : byDay;
+    const targetId = (rawItemId && rawItemId !== node?.jumpItemId)
+      ? rawItemId
+      : (resolvedByDay || rawItemId || node?.jumpItemId);
+    if (!targetId) return;
     const targetDay = state.trip.days.find((d) => d.items.some((i) => i.id === targetId));
     state.tab = "itinerary";
     state.dayFilter = targetDay ? targetDay.id : "all";
@@ -1011,6 +1698,7 @@ appEl.addEventListener("click", (e) => {
 
   if (action === "toggle-rain") {
     state.rainMode = !state.rainMode;
+    syncSelectedMapNode();
     toast(state.rainMode ? "已切换为雨雪室内 B 计划（行程与地图同步更新）" : "已切回晴天主方案");
     render();
     return;
@@ -1018,6 +1706,7 @@ appEl.addEventListener("click", (e) => {
 
   if (action === "toggle-museum") {
     state.noMuseumTicket = !state.noMuseumTicket;
+    syncSelectedMapNode();
     toast(state.noMuseumTicket ? "已切换为省博无票平替（行程与地图同步更新）" : "已切回湖南博物院主方案");
     render();
     return;
@@ -1115,7 +1804,7 @@ appEl.addEventListener("click", (e) => {
 
   if (action === "export-ics") {
     downloadIcs(state.trip.alarms);
-    toast("已下载 .ics 日历文件，点开即可导入苹果/手机日历");
+    toast("已下载 .ics 日历文件，点开即可导入日历");
     return;
   }
 
@@ -1125,13 +1814,30 @@ appEl.addEventListener("click", (e) => {
       const url = `${window.location.origin}${window.location.pathname}#sync=${encoded}`;
       state.shareLink = url;
       if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(url).then(() => toast("跨设备同步链接已复制！")).catch(() => toast("已生成同步链接，请手动复制"));
+        navigator.clipboard.writeText(url).then(() => toast("跨设备同步链接已复制")).catch(() => toast("已生成同步链接，点输入框即可复制"));
       } else {
-        toast("已生成同步链接，请手动复制");
+        toast("已生成同步链接，点输入框即可复制");
       }
       render();
     } catch {
       toast("生成链接失败，请改用导出 JSON");
+    }
+    return;
+  }
+
+  if (action === "select-share-link") {
+    if (typeof actionEl.select === "function") actionEl.select();
+    return;
+  }
+
+  if (action === "copy-share-link") {
+    if (!state.shareLink) return;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(state.shareLink).then(() => toast("同步链接已复制")).catch(() => toast("请点选输入框手动复制"));
+    } else {
+      const input = appEl.querySelector(".share-url-input");
+      if (input && typeof input.select === "function") input.select();
+      toast("已选中链接，直接复制即可");
     }
     return;
   }
@@ -1162,12 +1868,17 @@ appEl.addEventListener("click", (e) => {
 
   if (action === "apply-sync") {
     if (state.pendingSyncData) {
-      state.trip = state.pendingSyncData;
+      const normalized = normalizeTripData(state.pendingSyncData);
+      if (normalized) {
+        state.trip = normalized;
+        saveTrip();
+        toast("已同步导入链接中的行程");
+      } else {
+        toast("同步链接数据无效，已跳过");
+      }
       state.pendingSyncData = null;
-      saveTrip();
       history.replaceState(null, "", window.location.pathname);
       render();
-      toast("已同步导入链接中的行程");
     }
     return;
   }
@@ -1202,15 +1913,57 @@ appEl.addEventListener("submit", (e) => {
     const day = state.trip.days.find((d) => d.id === form.dataset.dayId);
     const item = day?.items.find((i) => i.id === form.dataset.itemId);
     if (item) {
-      item.time = String(fd.get("time") || "").trim();
-      item.category = String(fd.get("category") || "sight");
-      item.title = String(fd.get("title") || "").trim();
-      item.location = String(fd.get("location") || "").trim();
-      item.mapQuery = item.location;
-      item.transit = String(fd.get("transit") || "").trim();
-      item.transferFromPrev = String(fd.get("transferFromPrev") || "").trim();
-      item.note = String(fd.get("note") || "").trim();
-      item.warning = String(fd.get("warning") || "").trim();
+      const newTime = String(fd.get("time") || "").trim();
+      const newCategory = String(fd.get("category") || "sight");
+      const newTitle = String(fd.get("title") || "").trim();
+      const newLocation = String(fd.get("location") || "").trim();
+      const newTransit = String(fd.get("transit") || "").trim();
+      const newTransfer = String(fd.get("transferFromPrev") || "").trim();
+      const newNote = String(fd.get("note") || "").trim();
+      const newWarning = String(fd.get("warning") || "").trim();
+
+      const altKey = form.dataset.altKey || "";
+      const transferKey = form.dataset.transferKey || "transferFromPrev";
+      const isTransferOverride = transferKey === "bothAltTransfer" || transferKey === "rainAltTransfer" || transferKey === "noTicketAltTransfer";
+
+      if (altKey && isPlainObject(item[altKey])) {
+        const target = item[altKey];
+        const prevLoc = target.location !== undefined ? target.location : (item.location || "");
+        target.time = newTime;
+        target.category = newCategory;
+        target.title = newTitle;
+        target.location = newLocation;
+        // 仅当用户真正修改了地点文本时才更新 mapQuery，避免冲掉人工精调的高德检索词
+        if (newLocation !== prevLoc) {
+          target.mapQuery = newLocation;
+        }
+        target.transit = newTransit;
+        target.note = newNote;
+        target.warning = newWarning;
+        if (isTransferOverride) {
+          item[transferKey] = newTransfer;
+        } else {
+          target.transferFromPrev = newTransfer;
+        }
+      } else {
+        const prevLoc = item.location || "";
+        item.time = newTime;
+        item.category = newCategory;
+        item.title = newTitle;
+        item.location = newLocation;
+        if (newLocation !== prevLoc) {
+          item.mapQuery = newLocation;
+        }
+        item.transit = newTransit;
+        item.note = newNote;
+        item.warning = newWarning;
+        if (isTransferOverride) {
+          item[transferKey] = newTransfer;
+        } else {
+          item.transferFromPrev = newTransfer;
+        }
+      }
+
       state.editingItemId = null;
       saveTrip();
       render();
@@ -1277,20 +2030,24 @@ appEl.addEventListener("input", (e) => {
 appEl.addEventListener("change", (e) => {
   const imp = e.target.closest('[data-action="import-json"]');
   if (!imp || !imp.files?.[0]) return;
+  const file = imp.files[0];
   const reader = new FileReader();
   reader.onload = () => {
     try {
       const parsed = JSON.parse(String(reader.result || ""));
-      if (!parsed || !Array.isArray(parsed.days)) throw new Error("invalid");
-      state.trip = parsed;
+      const normalized = normalizeTripData(parsed);
+      if (!normalized) throw new Error("invalid");
+      state.trip = normalized;
       saveTrip();
       render();
       toast("已成功导入 JSON 备份");
     } catch {
       toast("文件格式无效，请选择本工具导出的 JSON");
+    } finally {
+      imp.value = "";
     }
   };
-  reader.readAsText(imp.files[0]);
+  reader.readAsText(file);
 });
 
 render();
