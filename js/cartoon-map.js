@@ -20,43 +20,43 @@ export const MAP_NODES = {
     id: "binjiang",
     x: 452,
     y: 102,
-    shortName: "滨江双年展",
-    subName: "雨天 / 无票首选",
-    fullName: "滨江文化园（长沙美术馆 + 长沙市博物馆）",
+    shortName: "滨江文化园",
+    subName: "无票 / 雨天首选",
+    fullName: "滨江文化园（长沙市博物馆 + 长沙美术馆）",
     area: "河东 · 1 号线北辰三角洲（距酒店 1 站，含步约 25 min）",
     days: ["day-2", "day-3"],
-    summary: "免费看第十届「艺术长沙」五层高水准双年展 + 长沙市博物馆，全室内恒温暖气足，开福寺坐 1 号线 1 站即达北辰三角洲（含步行共约 25 分钟）。",
-    tip: "寒潮大雨或省博没抢到票时的零落差王牌平替；省博 12/28 未中当晚即刻顺手抢 1/2 市博票。",
-    mapQuery: "长沙美术馆 滨江文化园",
-    jumpItemId: "d2-4",
-    jumpItemByDay: { "day-2": "d2-4", "day-3": "d3-2" }
+    summary: "免费看长沙市博物馆青铜重器 + 第十届「艺术长沙」双年展，全室内恒温暖气足，开福寺坐 1 号线 1 站即达北辰三角洲（含步行共约 25 分钟）。",
+    tip: "省博没抢到票或 Day 3 寒潮大雨时的零落差王牌平替；省博 12/28 未中当晚即刻顺手抢 1/2 市博票。",
+    mapQuery: "长沙市博物馆",
+    jumpItemId: "d2-2",
+    jumpItemByDay: { "day-2": "d2-2", "day-3": "d3-2" }
   },
   museum: {
     id: "museum",
     x: 626,
     y: 224,
     shortName: "省博 · 富兴",
-    subName: "D2 午饭 · 省博",
-    fullName: "湖南博物院 & 田小狗（富兴店）& 西园北里",
+    subName: "D2 上午省博·午饭",
+    fullName: "湖南博物院 & 田小狗（富兴店）",
     area: "河东 · 东风路 / 1/6 号线文昌阁（CFC 富兴时代）",
     days: ["day-2"],
-    summary: "11:10 吃田小狗黑羊肉（满位换同楼 5F 炊烟/坛宗或 6F 大碗先生），12:30 精华逛省博马王堆（1h55m），14:40 顺步西园北里转苏家巷 Deeper 与丰盈西里。",
-    tip: "必带二代身份证原件；无票平替时仍先在富兴时代吃完午饭再转场。",
+    summary: "09:40 自然醒后从容逛省博马王堆 2 小时，11:10 馆内远程取号，12:00 步行 10 分钟吃田小狗黑羊肉（满位换同楼 5F 炊烟/坛宗或 6F 大碗先生）。",
+    tip: "必带二代身份证原件；无票平替时上午先逛滨江文化园，12:00 仍来富兴时代吃午饭再过江。",
     mapQuery: "湖南博物院 长沙",
-    jumpItemId: "d2-4",
-    jumpItemByDay: { "day-2": "d2-4" }
+    jumpItemId: "d2-2",
+    jumpItemByDay: { "day-2": "d2-2" }
   },
   wanxiang: {
     id: "wanxiang",
     x: 264,
     y: 238,
     shortName: "长沙万象城",
-    subName: "D2 雨雪无票双替",
+    subName: "D2 雨雪室内平替",
     fullName: "长沙万象城（岳麓区 · 4/6 号线六沟垅站直连）",
     area: "河西 · 4/6 号线六沟垅站（富兴 6 号线 1 站直达）",
     days: ["day-2"],
-    summary: "Day 2 同时遇雨雪与省博无票时的下午全室内王牌场：富兴坐 6 号线 1 站地下过江零淋雨，慢逛买手店、精品书店与咖啡馆，绝不重复上午滨江文化园。",
-    tip: "已在河西！16:45 坐 4 号线 2 站溁湾镇换 2 号线 7 站梅溪湖西（约 30–35 分钟），彻底避开过江晚高峰。",
+    summary: "Day 2 遇雨雪时的下午全室内王牌场：富兴吃完午饭坐 6 号线 1 站地下过江零淋雨，慢逛买手店、精品书店与咖啡馆，绝不淋雨爬岳麓山。",
+    tip: "已在河西！16:45 坐 4 号线 2 站溁湾镇换 2 号线 7 站梅溪湖西（约 35 分钟），彻底避开过江晚高峰。",
     mapQuery: "长沙万象城",
     jumpItemId: "d2-4",
     jumpItemByDay: { "day-2": "d2-4" }
@@ -65,27 +65,27 @@ export const MAP_NODES = {
     id: "wuyi",
     x: 552,
     y: 358,
-    shortName: "芙蓉 · 苏家巷",
-    subName: "D1 晚 · D2 午后 · D3 午",
-    fullName: "宴长沙 / 苏家巷 Deeper & 唐姑娘 / 火宫殿正厅",
+    shortName: "苏家巷 · 芙蓉",
+    subName: "D1 午后·晚 / D3 午",
+    fullName: "西园北里 / 苏家巷 Deeper & 丰盈西里 / 宴长沙 / 火宫殿正厅",
     area: "河东 · 1/2 号线核心外围（距酒店 3 站）",
-    days: ["day-1", "day-2", "day-3"],
-    summary: "D1 晚吃宴长沙（世茂 5F）；D2 午后逛苏家巷 Deeper + 丰盈西里唐姑娘不姓唐/D·O·C 咖啡，16:40 步去五一坐 2 号线直达梅溪湖；D3 午吃火宫殿正厅或光脑壳，三巷买失眠面包。",
+    days: ["day-1", "day-3"],
+    summary: "D1 午后慢逛西园北里 + 苏家巷 Deeper + 丰盈西里唐姑娘/D·O·C 咖啡，晚上吃宴长沙（世茂 5F）；D3 橘子洲 1 站直达火宫殿正厅，步 10 分钟去丰盈西里买失眠面包。",
     tip: "宴长沙 12/31 致电 0731-85174931 订座；避开冷清的潮宗街和太平街美食城。",
     mapQuery: "苏家巷 长沙",
-    jumpItemId: "d1-7",
-    jumpItemByDay: { "day-1": "d1-7", "day-2": "d2-5", "day-3": "d3-3" }
+    jumpItemId: "d1-4",
+    jumpItemByDay: { "day-1": "d1-4", "day-3": "d3-3" }
   },
   dufu: {
     id: "dufu",
     x: 454,
     y: 446,
     shortName: "油脂厂 · 江阁",
-    subName: "D1 16:15–18:15",
+    subName: "D1 16:05–18:15",
     fullName: "长沙油脂厂·1936 + 碧湘楚巷 + 杜甫江阁亮灯",
     area: "湘江东岸 · 湘江中路（沿江向北步行串联）",
     days: ["day-1"],
-    summary: "16:15 先逛油脂厂 1936（此刻巨型油罐咖啡、2Walk、YOU Market 艺术商店）+ 隔壁碧湘楚巷，17:40 沿江往北走 12–15 分钟到杜甫江阁看 18:00 整点亮灯！",
+    summary: "16:05 逛油脂厂 1936（此刻巨型油罐咖啡、2Walk、YOU Market 艺术商店）+ 隔壁碧湘楚巷，17:40 沿江往北走 12–15 分钟到杜甫江阁看 18:00 整点亮灯！",
     tip: "油脂厂到江阁约 1 公里，17:40 准时动身最从容；不用花钱登江阁。",
     mapQuery: "长沙油脂厂1936",
     jumpItemId: "d1-5",
@@ -111,60 +111,45 @@ export const MAP_NODES = {
     x: 372,
     y: 356,
     shortName: "橘子洲头",
-    subName: "D2 9点前抢跑",
+    subName: "D3 自然醒上岛",
     fullName: "橘子洲景区（青年毛泽东艺术雕塑）",
     area: "湘江江心岛 · 地铁 2 号线直达",
-    days: ["day-2"],
-    summary: "08:45 上岛卡在 10 点旅游团人海前！买 ¥40 环全洲往返小火车直达终点雕像打卡拍照，10:30 离岛顺手远程给田小狗取号。",
+    days: ["day-3"],
+    summary: "D3 自然醒 09:20 出门，09:50 上岛（收假日上午人流比前两天温和）！买 ¥40 环全洲往返小火车打卡雕像，11:35 离岛坐 2 号线 1 站直达火宫殿吃收官湘菜。",
     tip: "出租车进不去核心；小火车中途绝不下车；2023 年后橘子洲已常态化无烟花。",
     mapQuery: "橘子洲景区 长沙",
-    jumpItemId: "d2-2",
-    jumpItemByDay: { "day-2": "d2-2" }
+    jumpItemId: "d3-2",
+    jumpItemByDay: { "day-3": "d3-2" }
   },
   yuelu: {
     id: "yuelu",
     x: 242,
     y: 386,
     shortName: "岳麓书院",
-    subName: "D3 晴天轻人文",
+    subName: "D2 午后轻人文",
     fullName: "岳麓书院 & 爱晚亭（岳麓山南门）",
     area: "河西 · 岳麓山脚 / 湖南大学",
-    days: ["day-3"],
-    summary: "09:50 细逛千年学府红墙冬韵（1/1 零点抢 ¥40 票），出西门在岳麓山文创店让师傅现场手刻印章，步 3 分钟拍爱晚亭，在湖大喝杯古德墨柠「有凉风」。",
-    tip: "1 月无红叶且滑道停运改造中，不硬爬陡阶不排 2h 索道；遇雨直切滨江双年展。",
+    days: ["day-2"],
+    summary: "13:45 细逛千年学府冬阳红墙（12/31 零点抢 ¥40 票），出西门在岳麓山文创店让师傅现场手刻印章，步 3 分钟拍爱晚亭，之后直接河西去梅溪湖不跨江。",
+    tip: "1 月无红叶且滑道停运改造中，不硬爬陡阶不排 2h 索道；遇雨直切 6 号线 1 站逛长沙万象城。",
     mapQuery: "岳麓书院 长沙",
-    jumpItemId: "d3-2",
-    jumpItemByDay: { "day-3": "d3-2" }
+    jumpItemId: "d2-4",
+    jumpItemByDay: { "day-2": "d2-4" }
   },
   meixi: {
     id: "meixi",
     x: 112,
     y: 282,
     shortName: "梅溪湖大剧院",
-    subName: "D2 晚《电波》",
-    fullName: "梅溪湖国际文化艺术中心大剧院（1层11排10&12座）",
+    subName: "D2 歇脚·南景·电波",
+    fullName: "梅溪湖片区（览秀城歇脚 / 南景饭店 / 大剧院《电波》）",
     area: "河西 · 2 号线文化艺术中心站（南景在梅溪湖西站）",
     days: ["day-2"],
-    summary: "17:25 先吃高端湘菜「南景饭店（梅溪湖店）」（备选提前两站文化艺术中心站览秀城 3F 麓湘小镇/味上，或时间仓），18:35 打车 10–15 分钟到大剧院拍夜景自助取票，19:30 看《永不消逝的电波》。",
-    tip: "南景距大剧院 2.5–3km 演出夜打车 10–15 分钟切忌步行；18:55–19:25 前大厅取纸质票。",
+    summary: "15:50 先在览秀城/梅澜坊湖畔喝咖啡歇脚避晚高峰，17:25 吃高端湘菜「南景饭店」（备选览秀城 3F 麓湘小镇/味上或时间仓），18:55 到大剧院取票拍夜景，19:30 看《永不消逝的电波》。",
+    tip: "南景距大剧院 2.5–3km 演出夜打车 10–15 分钟切忌步行；19:00 前大厅自助机取纸质票。",
     mapQuery: "长沙梅溪湖国际文化艺术中心大剧院",
     jumpItemId: "d2-7",
     jumpItemByDay: { "day-2": "d2-7" }
-  },
-  yanghu: {
-    id: "yanghu",
-    x: 248,
-    y: 538,
-    shortName: "洋湖双馆",
-    subName: "D1 1h20m 快逛",
-    fullName: "李自健美术馆 & 谢子龙影像艺术馆（快逛版）",
-    area: "河西南 · 洋湖湿地片区",
-    days: ["day-1"],
-    summary: "14:25 抵达洋湖快逛：李自健美术馆（12/29 起提前 3 天可免费约）精逛 50 分钟 + 步行 3 分钟拍谢子龙清水混凝土外立面与 1F 免费公区 25 分钟即撤，马上转场油脂厂 1936。",
-    tip: "不买谢子龙 ¥60–70 付费通票；免费寄存柜 300×300×460mm，背轻便小包免排队寄存。",
-    mapQuery: "李自健美术馆 长沙",
-    jumpItemId: "d1-4",
-    jumpItemByDay: { "day-1": "d1-4" }
   }
 };
 
@@ -173,45 +158,42 @@ export function getDayRoutes(rainMode, noMuseumTicket) {
   let d2Legs;
 
   if (rainMode && noMuseumTicket) {
-    // 🌧️🎫 雨雪 + 无票双替：北辰上午双年展 → 富兴午饭 → 6号线1站过江万象城 → 河西地铁去梅溪湖 → 回酒店
+    // 🌧️🎫 雨雪 + 无票双替：北辰上午双年展/市博 → 富兴午饭 → 6号线1站过江万象城 → 河西地铁去梅溪湖 → 回酒店
     d2Stops = ["hotel", "binjiang", "museum", "wanxiang", "meixi", "hotel"];
     d2Legs = [
-      { from: "hotel", to: "binjiang", label: "雨天 1站 25m", curve: -85, labelOffset: { dx: -45, dy: 45 } },
-      { from: "binjiang", to: "museum", label: "富兴午饭 25m", curve: -58, labelOffset: { dx: 10, dy: -39 } },
-      { from: "museum", to: "wanxiang", label: "6号线 1站 15m", curve: -140, labelOffset: { dx: -7, dy: -27 } },
-      { from: "wanxiang", to: "meixi", label: "河西地铁 35m", curve: -74, labelOffset: { dx: 20, dy: 20 } },
-      { from: "meixi", to: "hotel", label: "散场 30–45m", curve: -145, labelOffset: { dx: -6, dy: -23 } }
+      { from: "hotel", to: "binjiang", label: "1站市博 25m", curve: -85, labelOffset: { dx: -78, dy: 6 } },
+      { from: "binjiang", to: "museum", label: "富兴午饭 20m", curve: -58, labelOffset: { dx: 18, dy: -36 } },
+      { from: "museum", to: "wanxiang", label: "6号线1站 20m", curve: -130, labelOffset: { dx: -4, dy: -26 } },
+      { from: "wanxiang", to: "meixi", label: "河西地铁 35m", curve: -74, labelOffset: { dx: 18, dy: 20 } },
+      { from: "meixi", to: "hotel", label: "散场 30–45m", curve: -145, labelOffset: { dx: -58, dy: -16 } }
     ];
   } else if (rainMode) {
-    // 🌧️ 雨雪 + 省博有票：北辰双年展 → 富兴午饭 & 省博 → 苏家巷 Deeper/唐姑娘 → 2号线梅溪湖 → 回酒店
-    d2Stops = ["hotel", "binjiang", "museum", "wuyi", "meixi", "hotel"];
+    // 🌧️ 雨雪 + 省博有票：上午省博&富兴 → 6号线1站过江万象城 → 河西地铁去梅溪湖 → 回酒店
+    d2Stops = ["hotel", "museum", "wanxiang", "meixi", "hotel"];
     d2Legs = [
-      { from: "hotel", to: "binjiang", label: "雨天 1站 25m", curve: -85, labelOffset: { dx: -45, dy: 45 } },
-      { from: "binjiang", to: "museum", label: "富兴午饭 25m", curve: -58, labelOffset: { dx: 10, dy: -39 } },
-      { from: "museum", to: "wuyi", label: "苏家巷 15m", curve: -58, labelOffset: { dx: 50, dy: 13 } },
-      { from: "wuyi", to: "meixi", label: "2号线直达 45m", curve: -245, labelOffset: { dx: 5, dy: 19 } },
-      { from: "meixi", to: "hotel", label: "散场 30–45m", curve: -135, labelOffset: { dx: -6, dy: -23 } }
+      { from: "hotel", to: "museum", label: "打车省博 15m", curve: -52, labelOffset: { dx: 38, dy: -28 } },
+      { from: "museum", to: "wanxiang", label: "雨天6号线 20m", curve: -130, labelOffset: { dx: -4, dy: -26 } },
+      { from: "wanxiang", to: "meixi", label: "河西地铁 35m", curve: -74, labelOffset: { dx: 18, dy: 20 } },
+      { from: "meixi", to: "hotel", label: "散场 30–45m", curve: -145, labelOffset: { dx: -6, dy: -22 } }
     ];
   } else if (noMuseumTicket) {
-    // 🎫 晴天 + 无票平替：橘子洲 → 富兴午饭 → 北辰市博双年展 → 苏家巷 → 2号线梅溪湖 → 回酒店
-    d2Stops = ["hotel", "juzi", "museum", "binjiang", "wuyi", "meixi", "hotel"];
+    // 🎫 晴天 + 无票平替：上午滨江市博 → 富兴午饭 → 过江岳麓书院 → 河西梅溪湖 → 回酒店
+    d2Stops = ["hotel", "binjiang", "museum", "yuelu", "meixi", "hotel"];
     d2Legs = [
-      { from: "hotel", to: "juzi", label: "早场地铁 30m", curve: 74, labelOffset: { dx: -37, dy: -37 } },
-      { from: "juzi", to: "museum", label: "富兴午饭 40m", curve: 46, labelOffset: { dx: -20, dy: -35 } },
-      { from: "museum", to: "binjiang", label: "无票切市博 20m", curve: 64, labelOffset: { dx: 0, dy: -52 } },
-      { from: "binjiang", to: "wuyi", label: "转三巷 20m", curve: -365, labelOffset: { dx: 56, dy: 0 } },
-      { from: "wuyi", to: "meixi", label: "2号线直达 45m", curve: -245, labelOffset: { dx: 5, dy: 19 } },
-      { from: "meixi", to: "hotel", label: "散场 30–45m", curve: -135, labelOffset: { dx: -6, dy: -23 } }
+      { from: "hotel", to: "binjiang", label: "无票1站 25m", curve: -85, labelOffset: { dx: -78, dy: 6 } },
+      { from: "binjiang", to: "museum", label: "富兴午饭 20m", curve: -58, labelOffset: { dx: 18, dy: -36 } },
+      { from: "museum", to: "yuelu", label: "过江书院 30m", curve: 105, labelOffset: { dx: 18, dy: 24 } },
+      { from: "yuelu", to: "meixi", label: "河西直达 25m", curve: 62, labelOffset: { dx: -36, dy: 22 } },
+      { from: "meixi", to: "hotel", label: "散场 30–45m", curve: -145, labelOffset: { dx: -58, dy: -16 } }
     ];
   } else {
-    // ☀️ 晴天 + 省博有票（主方案）：橘子洲 → 富兴 & 省博 → 苏家巷 Deeper/唐姑娘 → 2号线梅溪湖 → 回酒店
-    d2Stops = ["hotel", "juzi", "museum", "wuyi", "meixi", "hotel"];
+    // ☀️ 晴天 + 省博有票（主方案）：上午省博&富兴 → 午后一次过江岳麓书院 → 河西直达梅溪湖 → 散场回酒店
+    d2Stops = ["hotel", "museum", "yuelu", "meixi", "hotel"];
     d2Legs = [
-      { from: "hotel", to: "juzi", label: "早场地铁 30m", curve: 74, labelOffset: { dx: -37, dy: -37 } },
-      { from: "juzi", to: "museum", label: "地铁 2→1 40m", curve: 46, labelOffset: { dx: -34, dy: -34 } },
-      { from: "museum", to: "wuyi", label: "西园·三巷 15m", curve: -58, labelOffset: { dx: 62, dy: 17 } },
-      { from: "wuyi", to: "meixi", label: "2号线直达 45m", curve: -245, labelOffset: { dx: 5, dy: 19 } },
-      { from: "meixi", to: "hotel", label: "散场 30–45m", curve: -135, labelOffset: { dx: -6, dy: -23 } }
+      { from: "hotel", to: "museum", label: "打车省博 15m", curve: -52, labelOffset: { dx: 38, dy: -28 } },
+      { from: "museum", to: "yuelu", label: "过江书院 30m", curve: 105, labelOffset: { dx: 18, dy: 24 } },
+      { from: "yuelu", to: "meixi", label: "河西直达 25m", curve: 62, labelOffset: { dx: -36, dy: 22 } },
+      { from: "meixi", to: "hotel", label: "散场 30–45m", curve: -145, labelOffset: { dx: -6, dy: -22 } }
     ];
   }
 
@@ -221,13 +203,13 @@ export function getDayRoutes(rainMode, noMuseumTicket) {
       label: "Day 1 · 1/1",
       color: "#C44536",
       soft: "#F9EAE7",
-      stops: ["south", "hotel", "yanghu", "dufu", "wuyi", "hotel"],
+      stops: ["south", "hotel", "wuyi", "dufu", "wuyi", "hotel"],
       legs: [
-        { from: "south", to: "hotel", label: "11+3站 54m", curve: 185, labelOffset: { dx: 40, dy: -40 } },
-        { from: "hotel", to: "yanghu", label: "过江打车 40m", curve: 185, labelOffset: { dx: -54, dy: -14 } },
-        { from: "yanghu", to: "dufu", label: "过江打车 30m", curve: 60, labelOffset: { dx: 16, dy: 28 } },
-        { from: "dufu", to: "wuyi", label: "宴长沙 15m", curve: 54, labelOffset: { dx: 42, dy: 24 } },
-        { from: "wuyi", to: "hotel", label: "回酒店 25m", curve: 46, labelOffset: { dx: -45, dy: 26 } }
+        { from: "south", to: "hotel", label: "11+3站 54m", curve: 195, labelOffset: { dx: 46, dy: -32 } },
+        { from: "hotel", to: "wuyi", label: "嗦粉·老巷 15m", curve: -58, labelOffset: { dx: 54, dy: -8 } },
+        { from: "wuyi", to: "dufu", label: "油脂厂 15m", curve: 54, labelOffset: { dx: -44, dy: -10 } },
+        { from: "dufu", to: "wuyi", label: "宴长沙 15m", curve: 54, labelOffset: { dx: 48, dy: 24 } },
+        { from: "wuyi", to: "hotel", label: "回酒店 20m", curve: -58, labelOffset: { dx: -52, dy: 18 } }
       ]
     },
     "day-2": {
@@ -245,21 +227,19 @@ export function getDayRoutes(rainMode, noMuseumTicket) {
       soft: "#F7EEDC",
       stops: [
         "hotel",
-        rainMode ? "binjiang" : "yuelu",
+        rainMode ? "binjiang" : "juzi",
         "wuyi",
         "hotel",
         "south"
       ],
       legs: [
         rainMode
-          ? { from: "hotel", to: "binjiang", label: "雨天 1站 25m", curve: -85, labelOffset: { dx: -70, dy: -19 } }
-          : { from: "hotel", to: "yuelu", label: "过江打车 30m", curve: 120, labelOffset: { dx: 45, dy: 26 } },
+          ? { from: "hotel", to: "binjiang", label: "雨天1站 25m", curve: -85, labelOffset: { dx: -78, dy: 6 } }
+          : { from: "hotel", to: "juzi", label: "地铁1→2 30m", curve: 74, labelOffset: { dx: -42, dy: -28 } },
         rainMode
-          ? { from: "binjiang", to: "wuyi", label: "1号线 5站 30m", curve: 215, labelOffset: { dx: -59, dy: 34 } }
-          : { from: "yuelu", to: "wuyi", label: "地铁 4→2 35m", curve: 165, labelOffset: { dx: 12, dy: 46 } },
-        rainMode
-          ? { from: "wuyi", to: "hotel", label: "打车取包 15m", curve: 54, labelOffset: { dx: -54, dy: 14 } }
-          : { from: "wuyi", to: "hotel", label: "打车取包 15m", curve: 46, labelOffset: { dx: -54, dy: 14 } },
+          ? { from: "binjiang", to: "wuyi", label: "1号线5站 30m", curve: 215, labelOffset: { dx: -56, dy: 30 } }
+          : { from: "juzi", to: "wuyi", label: "2号线1站 20m", curve: 65, labelOffset: { dx: 0, dy: 28 } },
+        { from: "wuyi", to: "hotel", label: "打车取包 15m", curve: 54, labelOffset: { dx: -54, dy: 14 } },
         { from: "hotel", to: "south", label: "11+3站 55m", curve: -185, labelOffset: { dx: 40, dy: -40 } }
       ]
     }
@@ -342,14 +322,6 @@ function renderCartoonGlyph(id) {
           <line x1="-4" y1="-1" x2="-4" y2="8" stroke="#B53827" stroke-width="1.4"/>
           <line x1="4" y1="-1" x2="4" y2="8" stroke="#B53827" stroke-width="1.4"/>
         </g>`;
-    case "yanghu":
-      return `
-        <g transform="translate(0,-2)">
-          <rect x="-17" y="-10" width="24" height="19" rx="2" fill="#D9D3C7" stroke="#4D4A45" stroke-width="1.8"/>
-          <path d="M-17 -10 L7 -10 L17 -2 L17 9 L7 9" fill="#ECE7DC" stroke="#4D4A45" stroke-width="1.6"/>
-          <polygon points="-11,9 -11,-1 1,-1 1,9" fill="#587C87"/>
-          <path d="M7 11 Q13 8 18 11" fill="none" stroke="#1F4E5F" stroke-width="2" stroke-linecap="round"/>
-        </g>`;
     case "dufu":
       return `
         <g transform="translate(0,-2)">
@@ -421,7 +393,7 @@ export function renderCartoonMap({ activeDay = "all", selectedNodeId = "hotel", 
   const selected = MAP_NODES[selectedNodeId] || MAP_NODES.hotel;
   let resolvedJumpId = selected.jumpItemByDay?.[activeDay] || selected.jumpItemId;
   if (activeDay === "day-2") {
-    if (selected.id === "binjiang" && rainMode) resolvedJumpId = "d2-2";
+    if (selected.id === "binjiang" && noMuseumTicket) resolvedJumpId = "d2-2";
     if (selected.id === "museum" && noMuseumTicket) resolvedJumpId = "d2-3";
   }
 
@@ -508,14 +480,11 @@ export function renderCartoonMap({ activeDay = "all", selectedNodeId = "hotel", 
           <!-- 暖宣纸地图底盘 -->
           <rect width="800" height="650" rx="18" fill="#F4EFE3"/>
 
-          <!-- 柔和地形分区：河西岳麓山脉、梅溪湖、洋湖湿地、河东公园绿地 -->
+          <!-- 柔和地形分区：河西岳麓山脉、梅溪湖、河东公园绿地 -->
           <path d="M 140 426 Q 175 305 246 325 Q 292 288 314 404 Q 245 456 140 426 Z" fill="url(#hillGrad)" opacity="0.65"/>
           <path d="M 162 404 Q 208 322 268 364 Q 292 400 228 426 Z" fill="#8FB18B" opacity="0.45"/>
           <!-- 梅溪湖水体 -->
           <ellipse cx="118" cy="308" rx="74" ry="34" fill="#B7DAE2" opacity="0.72"/>
-          <!-- 洋湖湿地水体与绿地 -->
-          <ellipse cx="250" cy="548" rx="92" ry="44" fill="#CBE0C6" opacity="0.55"/>
-          <ellipse cx="242" cy="554" rx="58" ry="22" fill="#B5D8E0" opacity="0.72"/>
           <!-- 烈士公园/省博周边绿意 -->
           <ellipse cx="624" cy="224" rx="68" ry="38" fill="#D5E3CE" opacity="0.55"/>
 
@@ -538,7 +507,7 @@ export function renderCartoonMap({ activeDay = "all", selectedNodeId = "hotel", 
           <line x1="312" y1="490" x2="432" y2="490" stroke="#DFD7C8" stroke-width="5" stroke-linecap="round"/>
 
           <!-- 河西 / 河东 / 湘江 / 指北针 手账字标 -->
-          <text x="56" y="48" class="map-region-label">河西 · 岳麓 / 梅溪湖 / 万象城 / 洋湖</text>
+          <text x="56" y="48" class="map-region-label">河西 · 岳麓 / 梅溪湖 / 万象城</text>
           <text x="516" y="48" class="map-region-label">河东 · 开福 / 省博 / 五一 / 南站</text>
           <text x="380" y="618" text-anchor="middle" class="map-water-label">湘 江</text>
           <text x="688" y="128" class="map-water-label">浏阳河</text>
@@ -552,7 +521,6 @@ export function renderCartoonMap({ activeDay = "all", selectedNodeId = "hotel", 
           <g fill="#7A9D78" opacity="0.65">
             <circle cx="192" cy="348" r="6"/><circle cx="204" cy="354" r="5"/><circle cx="290" cy="412" r="5.5"/>
             <circle cx="582" cy="196" r="5"/><circle cx="668" cy="242" r="5.5"/>
-            <circle cx="192" cy="524" r="5"/><circle cx="308" cy="560" r="5"/>
           </g>
 
           <!-- 动态路线曲线层（全部路径先画，保证绝不压穿标签胶囊） -->
