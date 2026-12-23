@@ -17,7 +17,7 @@ END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:al-3@changsha-trip-2027
-DTSTAMP:20261223T060814Z
+DTSTAMP:20261223T071316Z
 DTSTART;TZID=Asia/Shanghai:20261225T195000
 DTEND;TZID=Asia/Shanghai:20261225T201000
 SUMMARY:探一眼湖南博物院放票天数
@@ -38,7 +38,7 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:al-4@changsha-trip-2027
-DTSTAMP:20261223T060814Z
+DTSTAMP:20261223T071316Z
 DTSTART;TZID=Asia/Shanghai:20261228T200000
 DTEND;TZID=Asia/Shanghai:20261228T202000
 SUMMARY:抢 1/2 湖南博物院门票（未中立刻抢市博）
@@ -62,7 +62,7 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:al-5@changsha-trip-2027
-DTSTAMP:20261223T060814Z
+DTSTAMP:20261223T071316Z
 DTSTART;TZID=Asia/Shanghai:20261231T000000
 DTEND;TZID=Asia/Shanghai:20261231T002000
 SUMMARY:12/30 跨 12/31 零点：抢 1/2 岳麓书院 + 约岳麓山
@@ -86,37 +86,43 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:al-6@changsha-trip-2027
-DTSTAMP:20261223T060814Z
+DTSTAMP:20261223T071316Z
 DTSTART;TZID=Asia/Shanghai:20261231T150000
 DTEND;TZID=Asia/Shanghai:20261231T152000
-SUMMARY:行前一天下午电话/美团锁位（餐厅 + 颐而康）
-LOCATION:宴长沙 0731-85174931 / 颐而康 / 田小狗 0731-83836168 / 
- 南景 0731-89697698
-DESCRIPTION:避开 1/1 高铁隧道无信号，行前一天下午一次性
- 锁齐关键席位：\n① 致电宴长沙（世茂 5F）0731-85174931 订
-  1/1 18:30 晚市（满位换徐记海鲜·银华店 0731-85117599 或华
- 创店 0731-85120839）\n② 美团/点评提前锁紧 颐而康华创店 
- 1/1 20:35 双人包厢（满房换同街八一桥/金帆店）\n③ 致电
- 田小狗富兴店 0731-83836168 问 1/2 午市能否订座（散台不给
- 订则 1/2 11:10 馆内线上取号；备选同楼 5F 炊烟/坛宗或 6F 
- 大碗先生）\n④ 致电南景梅溪湖店 0731-89697698 订 1/2 17:30 
- 晚市（满位换览秀城 3F 麓湘小镇/味上或时间仓 0731-855510
- 96）
+SUMMARY:行前一天下午一次性锁位（微信约颐而康贵宾楼 + 3
+  家餐厅）
+LOCATION:颐而康滨江贵宾楼微信 / 宴长沙 0731-85174931 / 南景 
+ 0731-89697698 / 田小狗 0731-83836168
+DESCRIPTION:整趟只需集中花 5 分钟搞定这 4 家（其余店均不
+ 用提前联系）：\n① 微信联系「颐而康·滨江贵宾楼」（
+ 异国印象 W 酒店 4F）：锁 1/1 20:45 · 2 位 · 带独立卫浴+
+ 投影的无烟双人贵宾包房 + 2 位资深技师；顺便确认元旦
+ 点评团购券能否直接核销 & 晚间现做热菜截单时间（满
+ 房兜底：同街华创店）\n② 致电「宴长沙（世茂 5F）」07
+ 31-85174931 订 1/1 18:30 晚市 2 人位（满位换徐记海鲜·银华
+ 店 0731-85117599 或华创店 0731-85120839）\n③ 致电「南景饭店
+ （梅溪湖店）」0731-89697698 订 1/2 17:30 晚市 2 人位（满位
+ 换览秀城 3F 麓湘小镇/味上，或梅澜坊时间仓 0731-85551096
+ ）\n④ 致电「田小狗（富兴店）」0731-83836168 问 1/2 12:00 
+ 两人散台能否订座（不给订就不用管、勿私转押金，1/2 1
+ 1:10 逛省博时美团线上取号，排久换同楼 5F 炊烟 / 6F 大
+ 碗先生）
 BEGIN:VALARM
 TRIGGER:-PT10M
 ACTION:DISPLAY
-DESCRIPTION:行前一天下午电话/美团锁位（餐厅 + 颐而康）
+DESCRIPTION:行前一天下午一次性锁位（微信约颐而康贵宾楼
+  + 3 家餐厅）
 END:VALARM
 BEGIN:VALARM
 TRIGGER:PT0M
 ACTION:DISPLAY
-DESCRIPTION:到点提醒：行前一天下午电话/美团锁位（餐厅 +
-  颐而康）
+DESCRIPTION:到点提醒：行前一天下午一次性锁位（微信约颐
+ 而康贵宾楼 + 3 家餐厅）
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:al-7@changsha-trip-2027
-DTSTAMP:20261223T060814Z
+DTSTAMP:20261223T071316Z
 DTSTART;TZID=Asia/Shanghai:20270101T000000
 DTEND;TZID=Asia/Shanghai:20270101T002000
 SUMMARY:12/31 跨 1/1 零点：抢 1/3 橘子洲上午场 + 备约滨江馆

@@ -1,9 +1,10 @@
-import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=13";
-import { downloadIcs } from "./ics.js?v=13";
-import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=13";
+import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=14";
+import { downloadIcs } from "./ics.js?v=14";
+import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=14";
 
-const STORAGE_KEY = "changsha_trip_2027_v13";
+const STORAGE_KEY = "changsha_trip_2027_v14";
 const LEGACY_STORAGE_KEYS = [
+  "changsha_trip_2027_v13",
   "changsha_trip_2027_v12",
   "changsha_trip_2027_v11",
   "changsha_trip_2027_v10",
