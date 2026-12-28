@@ -480,6 +480,13 @@ button.hero-pill:hover {
   color: var(--ink);
 }
 
+.sidebar-weather-note {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.58;
+  color: var(--ink-secondary);
+}
+
 .diet-list {
   margin: 0;
   padding: 0;
@@ -1198,6 +1205,43 @@ button.hero-pill:hover {
   font-size: 0.84rem;
   color: var(--river);
   font-weight: 600;
+}
+
+.day-weather-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  border: 1px solid var(--line);
+  line-height: 1.45;
+}
+
+.day-weather-pill .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.day-weather-pill.rain {
+  background: var(--river-soft);
+  color: var(--river);
+  border-color: rgba(30, 79, 97, 0.22);
+}
+
+.day-weather-pill.snow {
+  background: var(--vermilion-soft);
+  color: #8A2619;
+  border-color: rgba(184, 58, 40, 0.24);
+}
+
+.day-weather-pill.mild {
+  background: var(--pine-soft);
+  color: #1E503B;
+  border-color: rgba(38, 96, 72, 0.22);
 }
 
 .day-summary {

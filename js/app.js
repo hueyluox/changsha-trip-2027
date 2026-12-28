@@ -1,9 +1,10 @@
-import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=14";
-import { downloadIcs } from "./ics.js?v=14";
-import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=14";
+import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=15";
+import { downloadIcs } from "./ics.js?v=15";
+import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=15";
 
-const STORAGE_KEY = "changsha_trip_2027_v14";
+const STORAGE_KEY = "changsha_trip_2027_v15";
 const LEGACY_STORAGE_KEYS = [
+  "changsha_trip_2027_v14",
   "changsha_trip_2027_v13",
   "changsha_trip_2027_v12",
   "changsha_trip_2027_v11",
@@ -297,6 +298,8 @@ function normalizeTripData(incoming) {
         date: typeof d.date === "string" ? d.date : (fallbackDay?.date || ""),
         label: typeof d.label === "string" ? d.label : (fallbackDay?.label || `Day ${idx + 1}`),
         weekday: typeof d.weekday === "string" ? d.weekday : (fallbackDay?.weekday || ""),
+        weather: typeof d.weather === "string" ? d.weather : (fallbackDay?.weather || ""),
+        weatherTone: typeof d.weatherTone === "string" ? d.weatherTone : (fallbackDay?.weatherTone || ""),
         theme: typeof d.theme === "string" ? d.theme : (fallbackDay?.theme || ""),
         summary: typeof d.summary === "string" ? d.summary : (fallbackDay?.summary || ""),
         items: rawItems.map((it, i) => normalizeItem(it, `${d.id || `d${idx + 1}`}-${i + 1}`))
@@ -888,7 +891,7 @@ function renderHero() {
       <div class="hero-scrim" aria-hidden="true"></div>
 
       <div class="hero-top-actions">
-        <span class="hero-pill">${ICONS.cloudRain}<span>1–10°C 湿冷</span></span>
+        <span class="hero-pill" title="${esc(state.trip.meta.weatherSummary || "")}">${ICONS.cloudRain}<span>${esc(state.trip.meta.weatherPill || "0–11°C 降温雨雪")}</span></span>
         <button type="button" class="hero-pill" data-tab="notes">
           ${ICONS.share}<span>笔记与备份</span>
         </button>
@@ -943,6 +946,11 @@ function renderDesktopSidebar() {
           <div>${esc(notice.text)}</div>
         </div>
       </div>
+
+      <section class="sidebar-card">
+        <h2 class="quick-title">元旦实测天气</h2>
+        <p class="sidebar-weather-note">${esc(state.trip.meta.weatherSummary || "")}</p>
+      </section>
 
       <section class="sidebar-card">
         <h2 class="quick-title">饮食三条红线</h2>
@@ -1151,6 +1159,7 @@ function renderItineraryView() {
               <div class="day-title-line">
                 <h3 class="day-name">${esc(day.label)} · ${esc(day.weekday)}</h3>
                 <span class="day-date tabular">${esc(day.date)}</span>
+                ${day.weather ? `<span class="day-weather-pill ${esc(day.weatherTone || "")}">${day.weatherTone === "mild" ? ICONS.sun : ICONS.cloudRain}<span>${esc(day.weather)}</span></span>` : ""}
               </div>
               <div class="day-summary">${renderBreakLines(day.summary)}</div>
             </div>
@@ -1306,7 +1315,7 @@ function renderChecklistView() {
     <header class="view-header">
       <div>
         <h2 class="view-title">已订凭证 · 抢票闹钟 · 打包</h2>
-        <p class="view-sub">酒店与舞剧已稳锁，剩下按时间红线逐个打勾即可。</p>
+        <p class="view-sub">酒店、舞剧与往返高铁均已稳锁，剩下按时间红线逐个打勾即可。</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn btn-primary btn-sm" data-action="export-ics">
@@ -1362,12 +1371,12 @@ function renderChecklistView() {
             <input data-vault="showPickupCode" value="${esc(state.vault.showPickupCode)}" placeholder="粘贴 12 位取票码，到大剧院随时看" />
           </div>
           <div class="field">
-            <label>1/1 去程高铁车次与座位</label>
-            <input data-vault="trainGo" value="${esc(state.vault.trainGo)}" placeholder="抢到后记下：如 G6002 · 04车 06A" />
+            <label>1/1 去程高铁订单号 / 同行人座位</label>
+            <input data-vault="trainGo" value="${esc(state.vault.trainGo)}" placeholder="G6002 16车09F 已入表；可记订单号或同行人座次" />
           </div>
           <div class="field">
-            <label>1/3 返程高铁车次与座位</label>
-            <input data-vault="trainBack" value="${esc(state.vault.trainBack)}" placeholder="已出票可记下：如 G6007 · 05车 12A" />
+            <label>1/3 返程高铁订单号 / 同行人座位</label>
+            <input data-vault="trainBack" value="${esc(state.vault.trainBack)}" placeholder="G6007 11车02C 已入表；可记订单号或同行人座次" />
           </div>
         </div>
       </div>

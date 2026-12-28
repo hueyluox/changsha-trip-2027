@@ -14,7 +14,22 @@ export const MAP_NODES = {
     tip: "1/1 中午到站先存行李，15:00 后优雅入住；1/3 退房先存包再逛。",
     mapQuery: "长沙芙蓉中路古开福寺江景城际酒店",
     jumpItemId: "d1-8",
-    jumpItemByDay: { "day-1": "d1-8", "day-2": "d2-1", "day-3": "d3-1" }
+    jumpItemByDay: { "day-1": "d1-2", "day-2": "d2-1", "day-3": "d3-1" }
+  },
+  spa: {
+    id: "spa",
+    x: 258,
+    y: 128,
+    shortName: "颐而康贵宾楼",
+    subName: "D1 20:45 足疗鲜食",
+    fullName: "颐而康·滨江贵宾楼（异国印象 W 酒店 4F）",
+    area: "河西 · 潇湘北路三段（过银盆岭大桥 10–15 min）",
+    days: ["day-1"],
+    summary: "Day 1 晚回城际办入住放包后，过银盆岭大桥 10–15 分钟即达全城唯一预约制贵宾楼：无烟独立卫浴+投影双人房、资深技师足疗推拿 + 现做鲜食夜宵。",
+    tip: "12/31 15:00 微信锁房；务必导河西「异国印象 W 酒店 4F」（勿导成雨花区万豪 W 酒店），进房先点现做热菜。",
+    mapQuery: "颐而康 滨江贵宾店 异国印象W酒店 长沙",
+    jumpItemId: "d1-8",
+    jumpItemByDay: { "day-1": "d1-8" }
   },
   binjiang: {
     id: "binjiang",
@@ -203,13 +218,14 @@ export function getDayRoutes(rainMode, noMuseumTicket) {
       label: "Day 1 · 1/1",
       color: "#C44536",
       soft: "#F9EAE7",
-      stops: ["south", "hotel", "wuyi", "dufu", "wuyi", "hotel"],
+      stops: ["south", "hotel", "wuyi", "dufu", "wuyi", "hotel", "spa"],
       legs: [
         { from: "south", to: "hotel", label: "11+3站 54m", curve: 195, labelOffset: { dx: 46, dy: -32 } },
-        { from: "hotel", to: "wuyi", label: "嗦粉·老巷 15m", curve: -58, labelOffset: { dx: 54, dy: -8 } },
-        { from: "wuyi", to: "dufu", label: "油脂厂 15m", curve: 54, labelOffset: { dx: -44, dy: -10 } },
+        { from: "hotel", to: "wuyi", label: rainMode ? "避雨咖啡 15m" : "嗦粉·老巷 15m", curve: -58, labelOffset: { dx: 54, dy: -8 } },
+        { from: "wuyi", to: "dufu", label: rainMode ? "油罐避雨 15m" : "油脂厂 15m", curve: 54, labelOffset: { dx: -44, dy: -10 } },
         { from: "dufu", to: "wuyi", label: "宴长沙 15m", curve: 54, labelOffset: { dx: 48, dy: 24 } },
-        { from: "wuyi", to: "hotel", label: "回酒店 20m", curve: -58, labelOffset: { dx: -52, dy: 18 } }
+        { from: "wuyi", to: "hotel", label: "回房放包 15m", curve: -58, labelOffset: { dx: -52, dy: 18 } },
+        { from: "hotel", to: "spa", label: "过桥足疗 12m", curve: -20, labelOffset: { dx: 0, dy: 12 } }
       ]
     },
     "day-2": {
@@ -364,6 +380,14 @@ function renderCartoonGlyph(id) {
           <rect x="-11" y="-7" width="8" height="4" rx="1.5" fill="#1F4E5F"/>
           <rect x="2" y="-7" width="9" height="4" rx="1.5" fill="#1F4E5F"/>
           <circle cx="-9" cy="4" r="2" fill="#D98B2B"/><circle cx="9" cy="4" r="2" fill="#D98B2B"/>
+        </g>`;
+    case "spa":
+      return `
+        <g transform="translate(0,-2)">
+          <circle cx="0" cy="0" r="16" fill="#F8E9E4" stroke="#B83A28" stroke-width="1.8"/>
+          <path d="M-10 2 C-10 9 -5 11 0 11 C5 11 10 9 10 2 Z" fill="#C44536"/>
+          <path d="M-11 2 L11 2" stroke="#8A2619" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M-5 -2 Q-6 -7 -3 -10 M0 -3 Q-1 -8 2 -11 M5 -2 Q4 -7 7 -10" fill="none" stroke="#B83A28" stroke-width="1.6" stroke-linecap="round"/>
         </g>`;
     default:
       return `<circle r="12" fill="#1F4E5F" stroke="#FCFBF8" stroke-width="2"/>`;
