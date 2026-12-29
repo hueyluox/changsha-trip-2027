@@ -1,9 +1,10 @@
-import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=15";
-import { downloadIcs } from "./ics.js?v=15";
-import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=15";
+import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=16";
+import { downloadIcs } from "./ics.js?v=16";
+import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=16";
 
-const STORAGE_KEY = "changsha_trip_2027_v15";
+const STORAGE_KEY = "changsha_trip_2027_v16";
 const LEGACY_STORAGE_KEYS = [
+  "changsha_trip_2027_v15",
   "changsha_trip_2027_v14",
   "changsha_trip_2027_v13",
   "changsha_trip_2027_v12",
@@ -1315,7 +1316,7 @@ function renderChecklistView() {
     <header class="view-header">
       <div>
         <h2 class="view-title">已订凭证 · 抢票闹钟 · 打包</h2>
-        <p class="view-sub">酒店、舞剧与往返高铁均已稳锁，剩下按时间红线逐个打勾即可。</p>
+        <p class="view-sub">酒店、舞剧、往返高铁与省博门票均已稳锁，剩下按时间红线逐个打勾即可。</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn btn-primary btn-sm" data-action="export-ics">
