@@ -394,7 +394,15 @@ function renderCartoonGlyph(id) {
   }
 }
 
-export function renderCartoonMap({ activeDay = "all", selectedNodeId = "hotel", rainMode = false, noMuseumTicket = false, amapUrl }) {
+function escAttr(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+export function renderCartoonMap({ activeDay = "all", selectedNodeId = "hotel", rainMode = false, noMuseumTicket = false, zoomed = false, amapUrl }) {
   const routes = getDayRoutes(rainMode, noMuseumTicket);
   const visibleRouteKeys = activeDay === "all" ? ["day-1", "day-2", "day-3"] : [activeDay];
   const activeRoute = activeDay === "all" ? null : routes[activeDay];
@@ -473,9 +481,10 @@ export function renderCartoonMap({ activeDay = "all", selectedNodeId = "hotel", 
             `).join("")}
           </div>
         ` : `<p class="map-hint">点上方 D1 / D2 / D3 看每天带编号的「从哪里到哪里」动线，点地图上任意卡通地标看详情与导航。</p>`}
+        <button type="button" class="btn btn-sm map-zoom-btn" data-action="toggle-map-zoom" aria-pressed="${zoomed ? "true" : "false"}">${zoomed ? "全图适配" : "放大看细节"}</button>
       </div>
 
-      <div class="map-canvas-wrap">
+      <div class="map-canvas-wrap ${zoomed ? "is-zoomed" : ""}">
         <svg class="cartoon-map-svg" viewBox="0 0 800 650" role="img" aria-label="长沙三日手绘卡通路线地图">
           <defs>
             <linearGradient id="riverGrad" x1="0" y1="0" x2="0" y2="1">
@@ -609,6 +618,7 @@ export function renderCartoonMap({ activeDay = "all", selectedNodeId = "hotel", 
           </div>
           <div class="map-inspector-btns">
             <a class="btn btn-primary btn-sm" href="${amapUrl(selected.mapQuery)}" target="_blank" rel="noopener noreferrer">高德导航</a>
+            <button type="button" class="btn btn-sm" data-action="copy-text" data-copy="${escAttr(selected.mapQuery)}">复制地址</button>
             <button type="button" class="btn btn-sm" data-action="jump-to-item" data-item-id="${resolvedJumpId}">看对应行程</button>
           </div>
         </div>
