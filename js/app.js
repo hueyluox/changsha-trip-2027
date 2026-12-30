@@ -1,9 +1,10 @@
-import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=16";
-import { downloadIcs } from "./ics.js?v=16";
-import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=16";
+import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=17";
+import { downloadIcs } from "./ics.js?v=17";
+import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=17";
 
-const STORAGE_KEY = "changsha_trip_2027_v16";
+const STORAGE_KEY = "changsha_trip_2027_v17";
 const LEGACY_STORAGE_KEYS = [
+  "changsha_trip_2027_v16",
   "changsha_trip_2027_v15",
   "changsha_trip_2027_v14",
   "changsha_trip_2027_v13",
@@ -892,7 +893,7 @@ function renderHero() {
       <div class="hero-scrim" aria-hidden="true"></div>
 
       <div class="hero-top-actions">
-        <span class="hero-pill" title="${esc(state.trip.meta.weatherSummary || "")}">${ICONS.cloudRain}<span>${esc(state.trip.meta.weatherPill || "0–11°C 降温雨雪")}</span></span>
+        <span class="hero-pill" title="${esc(state.trip.meta.weatherSummary || "")}">${ICONS.cloudRain}<span>${esc(state.trip.meta.weatherPill || "0–12°C 降温大风")}</span></span>
         <button type="button" class="hero-pill" data-tab="notes">
           ${ICONS.share}<span>笔记与备份</span>
         </button>
@@ -1316,7 +1317,7 @@ function renderChecklistView() {
     <header class="view-header">
       <div>
         <h2 class="view-title">已订凭证 · 抢票闹钟 · 打包</h2>
-        <p class="view-sub">酒店、舞剧、往返高铁与省博门票均已稳锁，剩下按时间红线逐个打勾即可。</p>
+        <p class="view-sub">酒店、舞剧、往返高铁、省博与岳麓书院门票均已稳锁，剩下按时间红线逐个打勾即可。</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn btn-primary btn-sm" data-action="export-ics">
