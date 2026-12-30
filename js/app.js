@@ -1,9 +1,10 @@
-import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=17";
-import { downloadIcs } from "./ics.js?v=17";
-import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=17";
+import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=18";
+import { downloadIcs } from "./ics.js?v=18";
+import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=18";
 
-const STORAGE_KEY = "changsha_trip_2027_v17";
+const STORAGE_KEY = "changsha_trip_2027_v18";
 const LEGACY_STORAGE_KEYS = [
+  "changsha_trip_2027_v17",
   "changsha_trip_2027_v16",
   "changsha_trip_2027_v15",
   "changsha_trip_2027_v14",
@@ -669,14 +670,77 @@ function loadVault() {
   }
 }
 
+// 解析只读 URL 预览参数 ?today=YYYY-MM-DD（仅用于预览/回归验证，绝不写入 localStorage）
+function getQueryTodayOverride() {
+  try {
+    const val = new URLSearchParams(window.location.search).get("today") || "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return null;
+    const [y, m, d] = val.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== m || dt.getUTCDate() !== d) return null;
+    return val;
+  } catch {
+    return null;
+  }
+}
+
+// 统一按东八区（Asia/Shanghai，固定 UTC+8 无夏令时）返回自然日 YYYY-MM-DD
+function getShanghaiTodayStr(now = new Date()) {
+  const override = getQueryTodayOverride();
+  if (override) return override;
+  const shifted = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(shifted.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getTodayDayId(days, now = new Date()) {
+  if (!Array.isArray(days)) return null;
+  const todayStr = getShanghaiTodayStr(now);
+  const matched = days.find((d) => d && d.date === todayStr);
+  return matched ? matched.id : null;
+}
+
+function getDefaultDayId(days, now = new Date()) {
+  return getTodayDayId(days, now) || days?.[0]?.id || "day-1";
+}
+
+function formatShortDate(dateStr) {
+  const m = String(dateStr || "").match(/^\d{4}-(\d{2})-(\d{2})$/);
+  if (!m) return String(dateStr || "").slice(5).replace("-", "/");
+  return `${Number(m[1])}/${Number(m[2])}`;
+}
+
+function shortWeekday(weekdayStr) {
+  const raw = String(weekdayStr || "").trim();
+  const m = raw.match(/^(周[一二三四五六日天])/);
+  return m ? m[1] : raw.slice(0, 2);
+}
+
+const DAY_PAGER_LABELS = {
+  "day-1": "1/1 抵长",
+  "day-2": "1/2 省博与电波",
+  "day-3": "1/3 橘子洲"
+};
+
+function getDayPagerLabel(day) {
+  if (!day) return "";
+  return DAY_PAGER_LABELS[day.id] || `${formatShortDate(day.date)} ${day.label}`;
+}
+
 const initialLoaded = loadTrip();
+const initialTodayDayId = getTodayDayId(initialLoaded.trip.days);
+const initialDefaultDayId = getDefaultDayId(initialLoaded.trip.days);
 
 const state = {
   trip: initialLoaded.trip,
   vault: loadVault(),
   tab: "itinerary", // itinerary | map | checklist | food | notes
-  dayFilter: "all", // all | day-1 | day-2 | day-3
-  mapDay: "day-1", // all | day-1 | day-2 | day-3
+  todayDayId: initialTodayDayId,
+  dayFilter: initialDefaultDayId, // day-1 | day-2 | day-3 | all
+  mapDay: initialDefaultDayId, // day-1 | day-2 | day-3 | all
+  userPinnedDay: false, // 用户手动切日期/地图天之后置 true，跨天唤醒不打断
   selectedMapNode: "hotel",
   editMode: false, // 平时纯净杂志浏览态；打开后才展示调序/修改/新增按钮
   rainMode: false,
@@ -688,6 +752,8 @@ const state = {
   shareLink: "",
   pendingSyncData: null
 };
+
+syncSelectedMapNode();
 
 function saveTrip() {
   try {
@@ -1101,13 +1167,57 @@ function renderItemEditor(dayId, item) {
   `;
 }
 
+function renderDayPager(day) {
+  if (state.dayFilter === "all") return "";
+  const days = state.trip.days;
+  const idx = days.findIndex((d) => d.id === day.id);
+  if (idx < 0) return "";
+  const prevDay = idx > 0 ? days[idx - 1] : null;
+  const nextDay = idx < days.length - 1 ? days[idx + 1] : null;
+
+  const leftHtml = prevDay
+    ? `<button type="button" class="day-pager-btn prev" data-day-filter="${esc(prevDay.id)}" data-from-pager="1">
+        <span class="day-pager-dir">← 上一天</span>
+        <span class="day-pager-name">${esc(getDayPagerLabel(prevDay))}</span>
+      </button>`
+    : "";
+
+  const rightHtml = nextDay
+    ? `<button type="button" class="day-pager-btn next" data-day-filter="${esc(nextDay.id)}" data-from-pager="1">
+        <span class="day-pager-dir">下一天 →</span>
+        <span class="day-pager-name">${esc(getDayPagerLabel(nextDay))}</span>
+      </button>`
+    : `<button type="button" class="day-pager-btn next all-days" data-day-filter="all" data-from-pager="1">
+        <span class="day-pager-dir">全景纵览</span>
+        <span class="day-pager-name">看全部三天</span>
+      </button>`;
+
+  return `
+    <nav class="day-pager ${prevDay ? "two-col" : "single-right"}" aria-label="切换上一天或下一天">
+      ${leftHtml}
+      ${rightHtml}
+    </nav>
+  `;
+}
+
 function renderItineraryView() {
   const daysToShow = state.dayFilter === "all"
     ? state.trip.days
     : state.trip.days.filter((d) => d.id === state.dayFilter);
 
+  const todayDay = state.todayDayId
+    ? state.trip.days.find((d) => d.id === state.todayDayId)
+    : null;
+  const currentDay = state.dayFilter !== "all"
+    ? state.trip.days.find((d) => d.id === state.dayFilter)
+    : null;
+  const showTodayReturn = Boolean(todayDay && state.dayFilter !== state.todayDayId);
+  const currentViewLabel = state.dayFilter === "all"
+    ? "全部三天"
+    : (currentDay ? formatShortDate(currentDay.date) : "");
+
   return `
-    <header class="view-header">
+    <header class="view-header itinerary-header">
       <div>
         <h2 class="view-title">三日行程手账</h2>
         <p class="view-sub">河东开福寺城际为大本营，错峰反挤；点「修改行程」可随时增删调序。</p>
@@ -1118,16 +1228,42 @@ function renderItineraryView() {
       </button>
     </header>
 
-    <div class="controls-bar">
-      <div class="segmented day-tabs" role="tablist" aria-label="选择日期">
-        <button type="button" class="seg-btn ${state.dayFilter === "all" ? "active" : ""}" data-day-filter="all">全部三天</button>
-        ${state.trip.days.map((d) => `
-          <button type="button" class="seg-btn ${state.dayFilter === d.id ? "active" : ""}" data-day-filter="${d.id}">
-            ${esc(d.date.slice(5).replace("-", "/"))} · ${esc(d.label.replace("Day ", "D"))}
-          </button>
-        `).join("")}
+    <div class="day-switcher-sticky" role="navigation" aria-label="切换行程日期">
+      <div class="day-switcher-grid" role="tablist" aria-label="选择日期">
+        ${state.trip.days.map((d) => {
+          const isToday = state.todayDayId === d.id;
+          const isActive = state.dayFilter === d.id;
+          return `
+            <button type="button" role="tab" aria-selected="${isActive ? "true" : "false"}"
+              class="day-tab-btn ${isActive ? "active" : ""} ${isToday ? "is-today" : ""}"
+              data-day-filter="${esc(d.id)}">
+              <span class="day-tab-main tabular">${esc(formatShortDate(d.date))}</span>
+              <span class="day-tab-sub">${isToday ? `<span class="today-dot" aria-hidden="true"></span>今天` : esc(shortWeekday(d.weekday))}</span>
+            </button>
+          `;
+        }).join("")}
+        <button type="button" role="tab" aria-selected="${state.dayFilter === "all" ? "true" : "false"}"
+          class="day-tab-btn day-tab-all ${state.dayFilter === "all" ? "active" : ""}"
+          data-day-filter="all">
+          <span class="day-tab-main">全部</span>
+          <span class="day-tab-sub">3天</span>
+        </button>
       </div>
+    </div>
 
+    ${showTodayReturn ? `
+      <div class="today-return-bar">
+        <span class="today-return-info">
+          <span class="today-dot" aria-hidden="true"></span>
+          <span>当前正在看 ${esc(currentViewLabel)}</span>
+        </span>
+        <button type="button" class="today-return-btn" data-action="go-today">
+          回到今天 ${esc(formatShortDate(todayDay.date))}
+        </button>
+      </div>
+    ` : ""}
+
+    <div class="scenario-strip">
       <div class="scenario-toggles">
         <button type="button" class="toggle-chip ${state.rainMode ? "active" : ""}" data-action="toggle-rain">
           ${state.rainMode ? ICONS.cloudRain : ICONS.sun}
@@ -1148,18 +1284,20 @@ function renderItineraryView() {
           <p class="map-teaser-sub">河东 ⇄ 河西动态箭头，一眼看清从哪到哪</p>
         </div>
       </div>
-      <button type="button" class="btn btn-primary btn-sm" data-action="open-map" data-map-day="${state.dayFilter === "all" ? "day-1" : state.dayFilter}">打开地图</button>
+      <button type="button" class="btn btn-primary btn-sm" data-action="open-map" data-map-day="${state.dayFilter === "all" ? getDefaultDayId(state.trip.days) : state.dayFilter}">打开地图</button>
     </div>
 
     ${daysToShow.map((day) => {
       const doneCnt = day.items.filter((i) => i.done).length;
+      const isToday = state.todayDayId === day.id;
       const resolvedItems = day.items.map((item) => ({ item, view: resolveItemView(item) }));
       return `
-        <section class="day-block" aria-label="${esc(day.label)}">
+        <section class="day-block" data-day-id="${esc(day.id)}" aria-label="${esc(day.label)}">
           <div class="day-head">
             <div>
               <div class="day-title-line">
                 <h3 class="day-name">${esc(day.label)} · ${esc(day.weekday)}</h3>
+                ${isToday ? `<span class="today-badge">今天</span>` : ""}
                 <span class="day-date tabular">${esc(day.date)}</span>
                 ${day.weather ? `<span class="day-weather-pill ${esc(day.weatherTone || "")}">${day.weatherTone === "mild" ? ICONS.sun : ICONS.cloudRain}<span>${esc(day.weather)}</span></span>` : ""}
               </div>
@@ -1270,6 +1408,7 @@ function renderItineraryView() {
                 : `<button type="button" class="btn btn-sm" data-action="open-add-item" data-day-id="${esc(day.id)}">${ICONS.plus}<span>在 ${esc(day.label)} 新增一项行程</span></button>`}
             </div>
           ` : ""}
+          ${renderDayPager(day)}
         </section>
       `;
     }).join("")}
@@ -1620,6 +1759,28 @@ function render(opts = {}) {
   }
 }
 
+function switchDayFilter(nextDayId, { scroll = true, forceScroll = false, pin = true } = {}) {
+  state.dayFilter = nextDayId;
+  state.editingItemId = null;
+  state.addingDayId = null;
+  if (pin) state.userPinnedDay = true;
+  render();
+
+  if (!scroll) return;
+  requestAnimationFrame(() => {
+    const switcher = appEl.querySelector(".day-switcher-sticky");
+    const target = appEl.querySelector(".today-return-bar, .day-block");
+    if (!target) return;
+    const stickyRect = switcher ? switcher.getBoundingClientRect() : null;
+    const isStuck = Boolean(stickyRect && stickyRect.top <= 4);
+    const stickyH = stickyRect ? stickyRect.height : 0;
+    const targetTop = Math.max(0, target.getBoundingClientRect().top + window.scrollY - stickyH - 12);
+    if (forceScroll || isStuck || window.scrollY > targetTop + 8) {
+      window.scrollTo({ top: targetTop, behavior: "smooth" });
+    }
+  });
+}
+
 const appEl = document.getElementById("app");
 
 appEl.addEventListener("click", (e) => {
@@ -1633,6 +1794,7 @@ appEl.addEventListener("click", (e) => {
   const mapDayBtn = e.target.closest("[data-map-day]");
   if (mapDayBtn && !mapDayBtn.dataset.action) {
     state.mapDay = mapDayBtn.dataset.mapDay;
+    state.userPinnedDay = true;
     syncSelectedMapNode();
     render({ centerMap: true });
     return;
@@ -1651,8 +1813,8 @@ appEl.addEventListener("click", (e) => {
 
   const dayFilterBtn = e.target.closest("[data-day-filter]");
   if (dayFilterBtn) {
-    state.dayFilter = dayFilterBtn.dataset.dayFilter;
-    render();
+    const fromPager = dayFilterBtn.dataset.fromPager === "1";
+    switchDayFilter(dayFilterBtn.dataset.dayFilter, { scroll: true, forceScroll: fromPager, pin: true });
     return;
   }
 
@@ -1667,9 +1829,17 @@ appEl.addEventListener("click", (e) => {
   if (!actionEl) return;
   const action = actionEl.dataset.action;
 
+  if (action === "go-today") {
+    const todayId = state.todayDayId || getDefaultDayId(state.trip.days);
+    state.userPinnedDay = false;
+    switchDayFilter(todayId, { scroll: true, forceScroll: true, pin: false });
+    return;
+  }
+
   if (action === "open-map") {
     state.tab = "map";
-    state.mapDay = actionEl.dataset.mapDay || "day-1";
+    state.mapDay = actionEl.dataset.mapDay || getDefaultDayId(state.trip.days);
+    state.userPinnedDay = true;
     syncSelectedMapNode();
     render({ centerMap: true });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1687,7 +1857,8 @@ appEl.addEventListener("click", (e) => {
     if (!targetId) return;
     const targetDay = state.trip.days.find((d) => d.items.some((i) => i.id === targetId));
     state.tab = "itinerary";
-    state.dayFilter = targetDay ? targetDay.id : "all";
+    state.dayFilter = targetDay ? targetDay.id : getDefaultDayId(state.trip.days);
+    state.userPinnedDay = true;
     state.flashItemId = targetId;
     render();
     setTimeout(() => {
@@ -1877,6 +2048,7 @@ appEl.addEventListener("click", (e) => {
   if (action === "reset-trip") {
     if (!window.confirm("确定恢复为初始定稿行程吗？（本地私密凭证不受影响）")) return;
     state.trip = deepClone(DEFAULT_TRIP_DATA);
+    state.todayDayId = getTodayDayId(state.trip.days);
     state.shareLink = "";
     saveTrip();
     render();
@@ -1889,6 +2061,7 @@ appEl.addEventListener("click", (e) => {
       const normalized = normalizeTripData(state.pendingSyncData);
       if (normalized) {
         state.trip = normalized;
+        state.todayDayId = getTodayDayId(state.trip.days);
         saveTrip();
         toast("已同步导入链接中的行程");
       } else {
@@ -2056,6 +2229,7 @@ appEl.addEventListener("change", (e) => {
       const normalized = normalizeTripData(parsed);
       if (!normalized) throw new Error("invalid");
       state.trip = normalized;
+      state.todayDayId = getTodayDayId(state.trip.days);
       saveTrip();
       render();
       toast("已成功导入 JSON 备份");
@@ -2066,6 +2240,75 @@ appEl.addEventListener("change", (e) => {
     }
   };
   reader.readAsText(file);
+});
+
+// 手机端单日浏览轻量左右轻扫切天（防误触：仅单日非编辑态、水平位移 >68px 且横向明显主导）
+let swipeTrack = null;
+appEl.addEventListener("touchstart", (e) => {
+  if (state.tab !== "itinerary" || state.dayFilter === "all" || state.editMode) {
+    swipeTrack = null;
+    return;
+  }
+  if (!e.touches || e.touches.length !== 1) {
+    swipeTrack = null;
+    return;
+  }
+  if (e.target.closest("input, textarea, select, button, a")) {
+    swipeTrack = null;
+    return;
+  }
+  if (!e.target.closest(".day-block")) {
+    swipeTrack = null;
+    return;
+  }
+  const t = e.touches[0];
+  if (t.clientX < 24) {
+    swipeTrack = null;
+    return;
+  }
+  swipeTrack = { x: t.clientX, y: t.clientY, time: Date.now() };
+}, { passive: true });
+
+appEl.addEventListener("touchcancel", () => {
+  swipeTrack = null;
+}, { passive: true });
+
+appEl.addEventListener("touchend", (e) => {
+  if (!swipeTrack) return;
+  const start = swipeTrack;
+  swipeTrack = null;
+  if (state.tab !== "itinerary" || state.dayFilter === "all" || state.editMode) return;
+  const t = e.changedTouches && e.changedTouches[0];
+  if (!t) return;
+  const dx = t.clientX - start.x;
+  const dy = t.clientY - start.y;
+  if (Date.now() - start.time > 800) return;
+  if (Math.abs(dx) <= 68 || Math.abs(dx) <= Math.abs(dy) * 1.8) return;
+
+  const ids = state.trip.days.map((d) => d.id);
+  const idx = ids.indexOf(state.dayFilter);
+  if (idx < 0) return;
+  const nextIdx = dx < 0 ? idx + 1 : idx - 1;
+  if (nextIdx < 0 || nextIdx >= ids.length) return;
+
+  const nextDay = state.trip.days[nextIdx];
+  switchDayFilter(nextDay.id, { scroll: true, forceScroll: true, pin: true });
+  toast(`已切换至 ${formatShortDate(nextDay.date)} · ${nextDay.label}`);
+}, { passive: true });
+
+// 后台切回前台时重算东八区当天：若已跨天且未手动锁定其他天，自动切到新当天
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  const nextTodayId = getTodayDayId(state.trip.days);
+  if (nextTodayId === state.todayDayId) return;
+  state.todayDayId = nextTodayId;
+  if (!state.userPinnedDay) {
+    const nextDefault = getDefaultDayId(state.trip.days);
+    state.dayFilter = nextDefault;
+    state.mapDay = nextDefault;
+    syncSelectedMapNode();
+  }
+  render();
 });
 
 render();
