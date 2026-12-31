@@ -1,9 +1,10 @@
-import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=20";
-import { downloadIcs } from "./ics.js?v=20";
-import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=20";
+import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=21";
+import { downloadIcs } from "./ics.js?v=21";
+import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=21";
 
-const STORAGE_KEY = "changsha_trip_2027_v20";
+const STORAGE_KEY = "changsha_trip_2027_v21";
 const LEGACY_STORAGE_KEYS = [
+  "changsha_trip_2027_v20",
   "changsha_trip_2027_v19",
   "changsha_trip_2027_v18",
   "changsha_trip_2027_v17",
@@ -862,7 +863,7 @@ if (
   "serviceWorker" in navigator &&
   (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
 ) {
-  navigator.serviceWorker.register("./sw.js?v=20").catch(() => {});
+  navigator.serviceWorker.register("./sw.js?v=21").catch(() => {});
 }
 
 function saveTrip() {
@@ -1134,7 +1135,7 @@ function renderHero() {
 
       <div class="hero-top-actions">
         <button type="button" class="hero-pill hero-pill-btn" data-action="open-info-sheet" aria-label="查看实测天气与饮食红线">
-          ${ICONS.cloudRain}<span>${esc(state.trip.meta.weatherPill || "0–12°C 降温大风")}</span><span class="hero-pill-hint" aria-hidden="true">${ICONS.info}</span>
+          ${/无雨/.test(state.trip.meta.weatherPill || "") || !/(雨|雪)/.test(state.trip.meta.weatherPill || "") ? ICONS.sun : ICONS.cloudRain}<span>${esc(state.trip.meta.weatherPill || "0–11°C 干冷无雨")}</span><span class="hero-pill-hint" aria-hidden="true">${ICONS.info}</span>
         </button>
         <div class="hero-right-actions">
           <button type="button" class="hero-pill hero-pill-btn hero-hotel-btn" data-action="open-hotel-sheet">
