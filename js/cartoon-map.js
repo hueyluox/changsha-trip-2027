@@ -25,8 +25,8 @@ export const MAP_NODES = {
     fullName: "颐而康·滨江贵宾楼（异国印象酒店/原 W 酒店 4F）",
     area: "河西 · 潇湘北路三段 808 号（过银盆岭/福元路大桥 6.5–7km，约 15–18 min）",
     days: ["day-1"],
-    summary: "Day 1 晚回城际办入住放包后，过银盆岭大桥或福元路大桥 15–18 分钟即达全城唯一预约制贵宾楼（紧邻福元路大桥西桥头）：无烟独立卫浴+投影双人房、资深技师足疗推拿 + 现做鲜食夜宵。",
-    tip: "12/31 15:00 通过点评电话或门店微信锁房；务必导河西「异国印象酒店（原异国印象 W 酒店）4F」（勿导成雨花区万豪 W 酒店），进房先点现做热菜。",
+    summary: "Day 1 晚回城际办入住放包后，过银盆岭大桥或福元路大桥 15–18 分钟即达全城唯一预约制贵宾楼（已锁 20:45 双人房）：无烟独立卫浴+投影、资深技师足疗推拿 + 现做鲜食夜宵。",
+    tip: "已锁定 1/1 20:45 双人房；务必导河西「异国印象酒店（原异国印象 W 酒店）4F」（勿导成雨花区万豪 W 酒店），进房先点现做热菜。",
     mapQuery: "颐而康 滨江贵宾店 异国印象W酒店 长沙",
     jumpItemId: "d1-8",
     jumpItemByDay: { "day-1": "d1-8" }
@@ -55,7 +55,7 @@ export const MAP_NODES = {
     fullName: "湖南博物院 & 田小狗（富兴店）",
     area: "河东 · 东风路 / 6 号线湘雅医院站（CFC 富兴时代）",
     days: ["day-2"],
-    summary: "09:40 自然醒后从容逛省博马王堆 2 小时，11:10 馆内远程取号，12:00 步行 10 分钟吃田小狗黑羊肉（满位换同楼 5F 炊烟/坛宗或 6F 大碗先生）。",
+    summary: "09:40 自然醒后从容逛省博马王堆 2 小时，12:00 步行 10 分钟直奔已锁座的田小狗（富兴店）吃黑羊肉（满位兜底换同楼 5F 炊烟/坛宗或 6F 大碗先生）。",
     tip: "必带二代身份证原件；无票平替时上午先逛滨江文化园，12:00 仍来富兴时代吃午饭再过江。",
     mapQuery: "湖南博物院 长沙",
     jumpItemId: "d2-2",
@@ -76,17 +76,32 @@ export const MAP_NODES = {
     jumpItemId: "d2-4",
     jumpItemByDay: { "day-2": "d2-4" }
   },
+  junting: {
+    id: "junting",
+    x: 682,
+    y: 308,
+    shortName: "君庭·珍湘",
+    subName: "D1 18:30 已锁靠窗",
+    fullName: "君庭·珍湘（年嘉湖店 · 米其林入选）",
+    area: "河东 · 晚报大道 7 号（年嘉湖隧道东/近烈士公园东门 · 距酒店约 10 min）",
+    days: ["day-1"],
+    summary: "已锁定 1/1 18:30 晚市 2 人靠窗位！2026 首版湖南米其林入选精致湘菜，湖畔雅境不油腻，推荐红土芋头炖汉寿甲鱼、茶油爆炒黑牛、玻璃脆皮乳鸽，吃七八分饱留胃给贵宾楼鲜食夜宵。",
+    tip: "电话 0731-85538888；门店称晚市 20:30 结束，18:30 准点开吃、19:50 前撤回酒店办入住正合适；避开擂辣椒糖心皮蛋。",
+    mapQuery: "君庭珍湘 年嘉湖店 长沙",
+    jumpItemId: "d1-7",
+    jumpItemByDay: { "day-1": "d1-7" }
+  },
   wuyi: {
     id: "wuyi",
     x: 552,
     y: 358,
-    shortName: "苏家巷 · 芙蓉",
-    subName: "D1 午后·晚 / D3 午",
-    fullName: "西园北里 / 苏家巷 Deeper & 丰盈西里 / 宴长沙 / 坡子街派出所 & 火宫殿正厅",
+    shortName: "苏家巷 · 坡子街",
+    subName: "D1 午后 / D3 午",
+    fullName: "西园北里 / 苏家巷 Deeper & 丰盈西里 / 坡子街派出所 & 火宫殿正厅",
     area: "河东 · 1/2 号线核心外围（距酒店 3 站）",
     days: ["day-1", "day-3"],
-    summary: "D1 午后慢逛西园北里 + 苏家巷 Deeper + 丰盈西里唐姑娘/D·O·C 咖啡，晚上吃宴长沙（世茂 5F）；D3 橘子洲 1 站先顺路打卡坡子街派出所（火后街 14 号），步 2 分钟进火宫殿正厅，午后买失眠面包 + 咖啡馆慢歇再从容返深。",
-    tip: "宴长沙 12/31 致电 0731-85174931 订座；避开冷清的潮宗街和太平街美食城。",
+    summary: "D1 午后慢逛西园北里 + 丰盈西里唐姑娘/D·O·C 咖啡 + 苏家巷 Deeper；D3 橘子洲 1 站先顺路打卡坡子街派出所（火后街 14 号），步 2 分钟进火宫殿正厅（或换米其林入选友友饭店），午后买失眠面包 + 咖啡馆慢歇再从容返深。",
+    tip: "避开冷清的潮宗街和太平街美食城；D1 傍晚从苏家巷南口打车去油脂厂零折返。",
     mapQuery: "苏家巷 长沙",
     jumpItemId: "d1-4",
     jumpItemByDay: { "day-1": "d1-4", "day-3": "d3-3" }
@@ -160,7 +175,7 @@ export const MAP_NODES = {
     fullName: "梅溪湖片区（览秀城歇脚 / 南景饭店 / 大剧院《电波》）",
     area: "河西 · 2 号线文化艺术中心站（南景在梅溪湖西站）",
     days: ["day-2"],
-    summary: "15:50 先在览秀城/梅澜坊湖畔喝咖啡歇脚避晚高峰，17:25 吃高端湘菜「南景饭店」（备选览秀城 3F 麓湘小镇/味上或时间仓），18:55 到大剧院取票拍夜景，19:30 看《永不消逝的电波》。",
+    summary: "15:50 先在大剧院自助机取票，再去览秀城/梅澜坊湖畔喝咖啡歇脚避晚高峰；17:30 吃已锁靠窗位的「南景饭店」（免定金），18:55 回大剧院拍夜景，19:30 看《永不消逝的电波》。",
     tip: "南景距大剧院 2.5–3km 演出夜打车 10–15 分钟切忌步行；若坐 2 号线务必选终点「龙虎岭」大交路车；19:00 前大厅自助机取纸质票，观众厅禁带食品饮水。",
     mapQuery: "长沙梅溪湖国际文化艺术中心大剧院",
     jumpItemId: "d2-7",
@@ -218,13 +233,13 @@ export function getDayRoutes(rainMode, noMuseumTicket) {
       label: "Day 1 · 1/1",
       color: "#C44536",
       soft: "#F9EAE7",
-      stops: ["south", "hotel", "wuyi", "dufu", "wuyi", "hotel", "spa"],
+      stops: ["south", "hotel", "wuyi", "dufu", "junting", "hotel", "spa"],
       legs: [
-        { from: "south", to: "hotel", label: "11+3站 54m", curve: 195, labelOffset: { dx: 46, dy: -32 } },
-        { from: "hotel", to: "wuyi", label: rainMode ? "避雨咖啡 15m" : "嗦粉·老巷 15m", curve: -58, labelOffset: { dx: 54, dy: -8 } },
-        { from: "wuyi", to: "dufu", label: rainMode ? "油罐避雨 15m" : "油脂厂 15m", curve: 54, labelOffset: { dx: -44, dy: -10 } },
-        { from: "dufu", to: "wuyi", label: "宴长沙 15m", curve: 54, labelOffset: { dx: 48, dy: 24 } },
-        { from: "wuyi", to: "hotel", label: "回房放包 15m", curve: -58, labelOffset: { dx: -52, dy: 18 } },
+        { from: "south", to: "hotel", label: "11+3站 54m", curve: 250, labelOffset: { dx: 24, dy: 112 } },
+        { from: "hotel", to: "wuyi", label: rainMode ? "避雨咖啡 15m" : "嗦粉·老巷 15m", curve: -58, labelOffset: { dx: -66, dy: 10 } },
+        { from: "wuyi", to: "dufu", label: rainMode ? "油罐避雨 15m" : "油脂厂 15m", curve: 54, labelOffset: { dx: -50, dy: -12 } },
+        { from: "dufu", to: "junting", label: "君庭 15m", curve: 52, labelOffset: { dx: 20, dy: 44 } },
+        { from: "junting", to: "hotel", label: "回房放包 10m", curve: -44, labelOffset: { dx: 26, dy: 16 } },
         { from: "hotel", to: "spa", label: "过桥足疗 15m", curve: -20, labelOffset: { dx: 0, dy: 12 } }
       ]
     },
@@ -356,6 +371,15 @@ function renderCartoonGlyph(id) {
           <rect x="-10" y="-1" width="4" height="10" fill="#3B626E"/>
           <rect x="-2" y="-1" width="4" height="10" fill="#3B626E"/>
           <rect x="6" y="-1" width="4" height="10" fill="#3B626E"/>
+        </g>`;
+    case "junting":
+      return `
+        <g transform="translate(0,-2)">
+          <circle cx="0" cy="0" r="16" fill="#F9EFE0" stroke="#B83A28" stroke-width="1.8"/>
+          <path d="M-11 -3 L11 -3 L9 8 C9 10 5 11 0 11 C-5 11 -9 10 -9 8 Z" fill="#C44536"/>
+          <ellipse cx="0" cy="-3" rx="11" ry="3.2" fill="#E9B85B" stroke="#8C261A" stroke-width="1.4"/>
+          <path d="M-4 -8 L4 -8" stroke="#8C261A" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="0" cy="-9.5" r="2.2" fill="#C44536"/>
         </g>`;
     case "wuyi":
       return `

@@ -1,9 +1,10 @@
-import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=19";
-import { downloadIcs } from "./ics.js?v=19";
-import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=19";
+import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=20";
+import { downloadIcs } from "./ics.js?v=20";
+import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=20";
 
-const STORAGE_KEY = "changsha_trip_2027_v19";
+const STORAGE_KEY = "changsha_trip_2027_v20";
 const LEGACY_STORAGE_KEYS = [
+  "changsha_trip_2027_v19",
   "changsha_trip_2027_v18",
   "changsha_trip_2027_v17",
   "changsha_trip_2027_v16",
@@ -861,7 +862,7 @@ if (
   "serviceWorker" in navigator &&
   (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
 ) {
-  navigator.serviceWorker.register("./sw.js?v=19").catch(() => {});
+  navigator.serviceWorker.register("./sw.js?v=20").catch(() => {});
 }
 
 function saveTrip() {
