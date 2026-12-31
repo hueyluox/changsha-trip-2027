@@ -1,9 +1,10 @@
-import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=21";
-import { downloadIcs } from "./ics.js?v=21";
-import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=21";
+import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=22";
+import { downloadIcs } from "./ics.js?v=22";
+import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=22";
 
-const STORAGE_KEY = "changsha_trip_2027_v21";
+const STORAGE_KEY = "changsha_trip_2027_v22";
 const LEGACY_STORAGE_KEYS = [
+  "changsha_trip_2027_v21",
   "changsha_trip_2027_v20",
   "changsha_trip_2027_v19",
   "changsha_trip_2027_v18",
@@ -128,16 +129,85 @@ function linkifyPhones(escapedHtml) {
   });
 }
 
+// 保护车次座次、带中点专有名词、短括号、温度/时间/距离/金额与高频短地名，避免手机端把词组腰斩断行（含紧随避头标点）
+const KEEP_TOGETHER_RE = new RegExp(
+  "(?:" +
+    [
+      // 简短括号补充标签（含时间段如 （20:05–20:25）、（10–12 分钟），防止行尾孤立左括号）
+      "（[^（）\\n]{1,13}）",
+      // 车次+座次、时间与日期区间、温度/风力/距离/时长/金额/楼层
+      "G\\d{3,4}(?:\\s*·\\s*\\d{1,2}\\s*车\\s*\\d{2}[A-F])?",
+      "\\d{1,2}\\s*车\\s*\\d{2}[A-F]",
+      "\\d{1,2}:\\d{2}(?:\\s*[–—\\-~～]\\s*\\d{1,2}:\\d{2})?",
+      "\\d{1,2}/\\d{1,2}(?:[–—\\-]\\d{1,2}/\\d{1,2})?",
+      "[+-]?\\d+(?:\\.\\d+)?(?:[–—\\-]\\d+(?:\\.\\d+)?)?°C",
+      "\\d+(?:[–—\\-]\\d+)?\\s*级",
+      "\\d+(?:\\.\\d+)?(?:[–—\\-]\\d+(?:\\.\\d+)?)?\\s*(?:km|m|分钟|小时|站|h\\d*m?)",
+      "¥[\\d,]+(?:[–—\\-][\\d,]+)?\\+?",
+      "(?:L|B)?\\d{1,2}[F层号排座](?:\\s*口)?",
+      // 带中点专有名词（如 君庭·珍湘、油脂厂·1936、D·O·C、颐而康·滨江贵宾楼）
+      "[\\u4e00-\\u9fa5A-Za-z0-9]{1,5}·[\\u4e00-\\u9fa5A-Za-z0-9]{1,6}(?:·[\\u4e00-\\u9fa5A-Za-z0-9]{1,4})?",
+      // 高频核心地名/店名防腰斩
+      "坡子街派出所|开福寺城际|长沙南站|湖南博物院|滨江贵宾楼|滨江文化园|梅溪湖大剧院|永不消逝的电波|西园北里|丰盈西里|碧湘楚巷|杜甫江阁|岳麓书院|南景饭店|失眠面包|金茂览秀城|北辰大悦城|富兴时代|苏家巷|爱晚亭|橘子洲|梅溪湖|田小狗|火宫殿|万象城|览秀城|梅澜坊|深圳北|一传食|头卡子|颐而康|晚报大道"
+    ].join("|") +
+    ")[、，。；：！？]?",
+  "g"
+);
+
+function protectInlineTokens(escapedText) {
+  return String(escapedText ?? "").replace(KEEP_TOGETHER_RE, (m) => `<span class="nw">${m}</span>`);
+}
+
+function emphasizeLeadTag(html) {
+  return String(html ?? "").replace(
+    /^((?:<span class="nw">)?(?:(?:①|②|③|④)\s*|(?:\d{1,2}:\d{2}(?:[–—\-]\d{1,2}:\d{2})?\s*)|(?:已电话锁定|已双锁|已锁定|忌口避雷|同楼临时兜底备选|同片区临时备选|满房兜底|商场零等位兜底|必点|必做|招牌|推荐|首选|备选|兜底|避雷|注意|提示|营业|地址)[:：]?)(?:<\/span>)?)/,
+    (m) => `<strong class="lead-tag">${m}</strong>`
+  );
+}
+
+function formatInline(str, { linkPhone = false, leadTag = false } = {}) {
+  let out = protectInlineTokens(esc(str));
+  if (linkPhone) out = linkifyPhones(out);
+  if (leadTag) out = emphasizeLeadTag(out);
+  return out;
+}
+
+// 渲染带 · 分隔的交通/状态短语，每段作为紧凑清晰的视觉单元（无行尾孤立圆点）
+function renderTransitMeta(transit) {
+  const parts = String(transit ?? "").split(/\s*·\s*/).map((s) => s.trim()).filter(Boolean);
+  if (!parts.length) return "";
+  return parts
+    .map((p) => `<span class="transit-seg">${formatInline(p, { linkPhone: true })}</span>`)
+    .join("");
+}
+
+// 把每日 summary 的「A → B → C」渲染成流畅的分段动线，避免地名在手机上被腰斩
+function renderFlowSummary(summary) {
+  const rows = String(summary ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  if (!rows.length) return "";
+  return rows.map((row) => {
+    const segs = row.split(/\s*→\s*/).map((s) => s.trim()).filter(Boolean);
+    if (segs.length <= 1) {
+      return `<p class="flow-line">${formatInline(row, { linkPhone: true })}</p>`;
+    }
+    return `
+      <p class="flow-line">
+        ${segs.map((seg, i) => `<span class="flow-step">${formatInline(seg)}</span>${i < segs.length - 1 ? `<span class="flow-arrow" aria-hidden="true">→</span>` : ""}`).join("")}
+      </p>
+    `;
+  }).join("");
+}
+
 // 把带 \n 的多行文本渲染成有呼吸感的短句列表（彻底告别大段字墙）
 function renderBulletLines(text, cls = "note-lines") {
   const lines = String(text ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   if (!lines.length) return "";
-  if (lines.length === 1) return `<p class="${cls}-single">${linkifyPhones(esc(lines[0]))}</p>`;
-  return `<ul class="${cls}">${lines.map((l) => `<li>${linkifyPhones(esc(l))}</li>`).join("")}</ul>`;
+  if (lines.length === 1) return `<p class="${cls}-single">${formatInline(lines[0], { linkPhone: true, leadTag: true })}</p>`;
+  return `<ul class="${cls}">${lines.map((l) => `<li>${formatInline(l, { linkPhone: true, leadTag: true })}</li>`).join("")}</ul>`;
 }
 
 function renderBreakLines(text) {
-  return String(text ?? "").split(/\r?\n/).map((s) => linkifyPhones(esc(s.trim()))).filter(Boolean).join("<br/>");
+  return String(text ?? "").split(/\r?\n/).map((s) => formatInline(s.trim(), { linkPhone: true, leadTag: true })).filter(Boolean).join("<br/>");
 }
 
 function amapUrl(query) {
@@ -863,7 +933,7 @@ if (
   "serviceWorker" in navigator &&
   (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
 ) {
-  navigator.serviceWorker.register("./sw.js?v=21").catch(() => {});
+  navigator.serviceWorker.register("./sw.js?v=22").catch(() => {});
 }
 
 function saveTrip() {
@@ -1441,7 +1511,7 @@ function renderQuickSheet() {
         <div class="quick-sheet" role="dialog" aria-modal="true" aria-label="实测天气与饮食红线">
           <div class="quick-sheet-head">
             <div class="quick-sheet-title-wrap">
-              <span class="quick-sheet-icon">${ICONS.cloudRain}</span>
+              <span class="quick-sheet-icon">${/无雨/.test(state.trip.meta.weatherPill || "") || !/(雨|雪)/.test(state.trip.meta.weatherPill || "") ? ICONS.sun : ICONS.cloudRain}</span>
               <div>
                 <h3 class="quick-sheet-title">元旦实测天气 · 饮食红线</h3>
                 <p class="quick-sheet-sub">${esc(state.trip.meta.weatherPill || "")}</p>
@@ -1600,7 +1670,7 @@ function renderItineraryView() {
                 <span class="day-date tabular">${esc(day.date)}</span>
                 ${day.weather ? `<span class="day-weather-pill ${esc(day.weatherTone || "")}">${day.weatherTone === "mild" ? ICONS.sun : ICONS.cloudRain}<span>${esc(day.weather)}</span></span>` : ""}
               </div>
-              <div class="day-summary">${renderBreakLines(day.summary)}</div>
+              <div class="day-summary">${renderFlowSummary(day.summary)}</div>
             </div>
             <div class="day-head-right">
               <button type="button" class="btn btn-sm" data-action="open-map" data-map-day="${esc(day.id)}">${ICONS.map}<span>本日路线</span></button>
@@ -1633,7 +1703,7 @@ function renderItineraryView() {
                           <span>${esc(view.transferTag)}${gap ? ` ${esc(gap.label)}` : ""}</span>
                           ${gap ? `<span class="transfer-window">${esc(gap.window)}</span>` : ""}
                         </span>
-                        ${trimmedTransfer ? `<span class="transfer-desc">${linkifyPhones(esc(trimmedTransfer))}</span>` : ""}
+                        ${trimmedTransfer ? `<span class="transfer-desc">${formatInline(trimmedTransfer, { linkPhone: true })}</span>` : ""}
                       </div>
                     </li>
                   `;
@@ -1695,27 +1765,34 @@ function renderItineraryView() {
                       ` : (item.done ? `<button type="button" class="collapse-toggle-btn" data-action="toggle-expand-item" data-item-id="${esc(item.id)}">收起</button>` : "")}
                     </div>
 
-                    <h4 class="item-title">${esc(view.title)}</h4>
+                    <h4 class="item-title">${formatInline(view.title)}</h4>
 
                     ${renderItemVaultChip(item.id)}
 
                     ${(view.location || view.transit) ? `
                       <div class="item-loc-row">
                         ${view.location ? `
-                          <span class="item-loc-piece">
-                            ${ICONS.mapPin}
-                            <span>${esc(view.location)}</span>
-                            <span class="loc-action-group">
-                              <a class="map-link" href="${amapUrl(view.mapQuery)}" target="_blank" rel="noopener noreferrer">
-                                ${ICONS.navArrow}<span>高德</span>
-                              </a>
-                              <button type="button" class="copy-link" data-action="copy-text" data-copy="${esc(copyTarget)}" data-copy-label="地址">
-                                ${ICONS.copy}<span>复制</span>
-                              </button>
-                            </span>
-                          </span>
+                          <div class="item-loc-line">
+                            <span class="loc-icon" aria-hidden="true">${ICONS.mapPin}</span>
+                            <div class="loc-content">
+                              <span class="loc-text">${formatInline(view.location)}</span>
+                              <span class="loc-action-group">
+                                <a class="map-link" href="${amapUrl(view.mapQuery)}" target="_blank" rel="noopener noreferrer">
+                                  ${ICONS.navArrow}<span>高德</span>
+                                </a>
+                                <button type="button" class="copy-link" data-action="copy-text" data-copy="${esc(copyTarget)}" data-copy-label="地址">
+                                  ${ICONS.copy}<span>复制</span>
+                                </button>
+                              </span>
+                            </div>
+                          </div>
                         ` : ""}
-                        ${view.transit ? `<span class="item-loc-piece">${ICONS.train}<span>${esc(view.transit)}</span></span>` : ""}
+                        ${view.transit ? `
+                          <div class="item-loc-line is-transit">
+                            <span class="loc-icon" aria-hidden="true">${ICONS.train}</span>
+                            <div class="loc-content loc-transit">${renderTransitMeta(view.transit)}</div>
+                          </div>
+                        ` : ""}
                       </div>
                     ` : ""}
 
@@ -1869,10 +1946,10 @@ function renderChecklistView() {
             </button>
             <div>
               <div class="row-head">
-                <span class="row-title">${esc(a.title)}</span>
+                <span class="row-title">${formatInline(a.title)}</span>
                 <span class="row-time-tag ${a.priority === "normal" ? "normal" : ""}">${esc(a.date)} · ${esc(a.time)}</span>
               </div>
-              <div class="row-meta">${linkifyPhones(esc(a.channel))}</div>
+              <div class="row-meta">${renderTransitMeta(a.channel)}</div>
               <div class="row-detail">${renderBulletLines(a.detail, "note-lines")}</div>
             </div>
           </li>
@@ -1894,16 +1971,19 @@ function renderChecklistView() {
             <p class="booking-spec">${renderBreakLines(b.spec)}</p>
             <p class="booking-price tabular">${esc(b.price)}</p>
             <div class="item-loc-row" style="margin-top:8px;">
-              <span class="item-loc-piece">
-                ${ICONS.mapPin}<span>${esc(b.address)}</span>
-                <span class="loc-action-group">
-                  <a class="map-link" href="${amapUrl(b.mapQuery)}" target="_blank" rel="noopener noreferrer">${ICONS.navArrow}<span>高德</span></a>
-                  <button type="button" class="copy-link" data-action="copy-text" data-copy="${esc(b.address || b.mapQuery)}" data-copy-label="地址">${ICONS.copy}<span>复制</span></button>
-                </span>
-              </span>
+              <div class="item-loc-line">
+                <span class="loc-icon" aria-hidden="true">${ICONS.mapPin}</span>
+                <div class="loc-content">
+                  <span class="loc-text">${formatInline(b.address)}</span>
+                  <span class="loc-action-group">
+                    <a class="map-link" href="${amapUrl(b.mapQuery)}" target="_blank" rel="noopener noreferrer">${ICONS.navArrow}<span>高德</span></a>
+                    <button type="button" class="copy-link" data-action="copy-text" data-copy="${esc(b.address || b.mapQuery)}" data-copy-label="地址">${ICONS.copy}<span>复制</span></button>
+                  </span>
+                </div>
+              </div>
             </div>
             <ul class="booking-notes">
-              ${b.notes.map((n) => `<li>${linkifyPhones(esc(n))}</li>`).join("")}
+              ${b.notes.map((n) => `<li>${formatInline(n, { linkPhone: true, leadTag: true })}</li>`).join("")}
             </ul>
           </article>
         `).join("")}
@@ -2003,7 +2083,10 @@ function renderFoodResultsHtml() {
             return `
               <article class="food-row">
                 <div class="food-head">
-                  <h4 class="food-name">${esc(f.name)}<span class="food-area">${linkifyPhones(esc(f.area))}</span></h4>
+                  <div class="food-title-block">
+                    <h4 class="food-name">${formatInline(f.name)}</h4>
+                    <div class="food-area">${renderTransitMeta(f.area)}</div>
+                  </div>
                   <span class="loc-action-group">
                     <a class="map-link" href="${amapUrl(f.mapQuery)}" target="_blank" rel="noopener noreferrer">${ICONS.navArrow}<span>高德</span></a>
                     <button type="button" class="copy-link" data-action="copy-text" data-copy="${esc(f.mapQuery || f.name)}" data-copy-label="店名地址">${ICONS.copy}<span>复制</span></button>

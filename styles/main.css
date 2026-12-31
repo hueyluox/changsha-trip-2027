@@ -3186,3 +3186,243 @@ button.hero-pill:hover {
     font-size: 0.77rem;
   }
 }
+
+/* ============================================================
+   v22 阅读与换行体验精修（防词组腰斩、孤立图标根治、呼吸行距）
+   ============================================================ */
+body {
+  line-break: strict;
+  overflow-wrap: break-word;
+}
+
+.nw {
+  display: inline;
+  white-space: nowrap;
+}
+
+.lead-tag {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* 每日顶部流式动线摘要（按节点整体换行，告别半截切地名） */
+.day-summary {
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-width: 72ch;
+}
+
+.flow-line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 5px;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.flow-step {
+  display: inline;
+  color: var(--ink-secondary);
+}
+
+.flow-arrow {
+  color: var(--river);
+  opacity: 0.62;
+  font-weight: 600;
+  font-size: 0.78rem;
+  user-select: none;
+}
+
+/* 标题与要点清晰层级 */
+.item-title,
+.card-title,
+.food-name,
+.row-title,
+.urgent-title {
+  text-wrap: balance;
+  line-break: strict;
+  overflow-wrap: break-word;
+}
+
+.item-title {
+  line-height: 1.44;
+  margin-top: 6px;
+}
+
+/* 根治地址/交通图标孤立占行问题 */
+.item-loc-row {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.83rem;
+  color: var(--ink-secondary);
+}
+
+.item-loc-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.loc-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--ink-muted);
+}
+
+.loc-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.loc-content {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  line-height: 1.52;
+}
+
+.loc-text {
+  min-width: 0;
+  text-wrap: pretty;
+}
+
+.loc-transit {
+  gap: 5px 7px;
+  font-size: 0.79rem;
+  color: var(--ink-secondary);
+}
+
+.transit-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
+.transit-seg:has(.tel-pill) {
+  padding: 0;
+  background: transparent;
+}
+
+/* 正文与警告条留白微调 */
+.item-note {
+  margin-top: 11px;
+  font-size: 0.88rem;
+  line-height: 1.72;
+}
+
+.note-lines,
+.kv-lines {
+  gap: 8px;
+}
+
+.note-lines li,
+.kv-lines li {
+  padding-left: 13px;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+.note-lines li::before,
+.kv-lines li::before {
+  top: 0.7em;
+}
+
+.item-warning {
+  margin-top: 10px;
+  padding: 9px 11px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.item-warning .icon {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+/* 转场卡自然分行 */
+.transfer-card {
+  gap: 5px 10px;
+  line-height: 1.58;
+}
+
+.transfer-desc {
+  text-wrap: pretty;
+}
+
+/* 吃逛卡片标题与片区分离清晰 */
+.food-head {
+  align-items: flex-start;
+  gap: 8px 12px;
+}
+
+.food-title-block {
+  min-width: 0;
+  flex: 1 1 210px;
+}
+
+.food-name {
+  line-height: 1.4;
+}
+
+.food-area {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 5px;
+  line-height: 1.55;
+}
+
+/* 移动端窄屏再多腾出约 18px 正文字宽，减少折行 */
+@media (max-width: 639px) {
+  .day-head, .timeline-item, .timeline-transfer, .day-foot, .day-pager {
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+  .timeline-item,
+  .timeline-transfer {
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .transfer-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .item-title {
+    font-size: 1rem;
+  }
+  .item-note {
+    font-size: 0.875rem;
+  }
+  .check-row {
+    padding: 14px 13px;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .check-row-pack {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+  }
+  .food-row {
+    padding: 14px 13px;
+  }
+}
