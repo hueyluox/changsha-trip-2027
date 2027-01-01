@@ -1,9 +1,10 @@
-import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=23";
-import { downloadIcs } from "./ics.js?v=23";
-import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=23";
+import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=24";
+import { downloadIcs } from "./ics.js?v=24";
+import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=24";
 
-const STORAGE_KEY = "changsha_trip_2027_v23";
+const STORAGE_KEY = "changsha_trip_2027_v24";
 const LEGACY_STORAGE_KEYS = [
+  "changsha_trip_2027_v23",
   "changsha_trip_2027_v22",
   "changsha_trip_2027_v21",
   "changsha_trip_2027_v20",
@@ -33,7 +34,6 @@ const UI_PREFS_KEY = "changsha_trip_2027_ui_prefs_v1";
 const ITEM_VAULT_MAP = {
   "d2-7": { key: "showPickupCode", label: "《电波》取票码" },
   "d1-2": { key: "hotelOrder", label: "城际酒店单号" },
-  "d1-4b": { key: "hotelOrder", label: "城际酒店单号" },
   "d1-1": { key: "trainGo", label: "去程高铁备忘" },
   "d3-6": { key: "trainBack", label: "返程高铁备忘" }
 };
@@ -937,7 +937,7 @@ if (
   "serviceWorker" in navigator &&
   (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
 ) {
-  navigator.serviceWorker.register("./sw.js?v=23").catch(() => {});
+  navigator.serviceWorker.register("./sw.js?v=24").catch(() => {});
 }
 
 function saveTrip() {
