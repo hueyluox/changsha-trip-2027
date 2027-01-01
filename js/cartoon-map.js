@@ -11,10 +11,10 @@ export const MAP_NODES = {
     area: "河东 · 1 号线开福寺站 3 号口（步 8 min）· 过桥 15–18 min 达颐而康滨江贵宾楼",
     days: ["day-1", "day-2", "day-3"],
     summary: "已锁 2 晚高空景观房（含双早+每日咖啡+迷你吧）；晚上过银盆岭大桥或福元路大桥 15–18 分钟直达颐而康·滨江贵宾楼（独立卫浴+现做鲜食），同街 5 分钟还有华创店兜底。",
-    tip: "1/1 中午到站先存行李，15:00 后优雅入住；1/3 退房先存包再逛。",
+    tip: "1/1 12:35 到店优先问前台有无现房提前入住，暂无房先存包、15:00 准点回来办入住回血；1/3 退房先存包再逛。",
     mapQuery: "长沙芙蓉中路古开福寺江景城际酒店",
-    jumpItemId: "d1-8",
-    jumpItemByDay: { "day-1": "d1-2", "day-2": "d2-1", "day-3": "d3-1" }
+    jumpItemId: "d1-4b",
+    jumpItemByDay: { "day-1": "d1-4b", "day-2": "d2-1", "day-3": "d3-1" }
   },
   spa: {
     id: "spa",
@@ -25,7 +25,7 @@ export const MAP_NODES = {
     fullName: "颐而康·滨江贵宾楼（异国印象酒店/原 W 酒店 4F）",
     area: "河西 · 潇湘北路三段 808 号（过银盆岭/福元路大桥 6.5–7km，约 15–18 min）",
     days: ["day-1"],
-    summary: "Day 1 晚回城际办入住放包后，过银盆岭大桥或福元路大桥 15–18 分钟即达全城唯一预约制贵宾楼（已锁 20:45 双人房）：无烟独立卫浴+投影、资深技师足疗推拿 + 现做鲜食夜宵。",
+    summary: "下午已办妥入住，Day 1 晚吃完君庭·珍湘直接打车过江 20–25 分钟即达全城唯一预约制贵宾楼（已锁 20:45 双人房）：无烟独立卫浴+投影、资深技师足疗推拿 + 现做鲜食夜宵；按完过桥 15–18 分钟回房躺睡。",
     tip: "已锁定 1/1 20:45 双人房；务必导河西「异国印象酒店（原异国印象 W 酒店）4F」（勿导成雨花区万豪 W 酒店），进房先点现做热菜。",
     mapQuery: "颐而康 滨江贵宾店 异国印象W酒店 长沙",
     jumpItemId: "d1-8",
@@ -86,7 +86,7 @@ export const MAP_NODES = {
     area: "河东 · 晚报大道 7 号（年嘉湖隧道东/近烈士公园东门 · 距酒店约 10 min）",
     days: ["day-1"],
     summary: "已锁定 1/1 18:30 晚市 2 人靠窗位！2026 首版湖南米其林入选精致湘菜，湖畔雅境不油腻，推荐红土芋头炖汉寿甲鱼、茶油爆炒黑牛、玻璃脆皮乳鸽，吃七八分饱留胃给贵宾楼鲜食夜宵。",
-    tip: "电话 0731-85538888；门店称晚市 20:30 结束，18:30 准点开吃、19:50 前撤回酒店办入住正合适；避开擂辣椒糖心皮蛋。",
+    tip: "电话 0731-85538888；门店称晚市 20:30 结束，下午已办好入住，18:30 开吃踏实吃到 20:05–20:10 再去颐而康正合适；避开擂辣椒糖心皮蛋。",
     mapQuery: "君庭珍湘 年嘉湖店 长沙",
     jumpItemId: "d1-7",
     jumpItemByDay: { "day-1": "d1-7" }
@@ -233,14 +233,14 @@ export function getDayRoutes(rainMode, noMuseumTicket) {
       label: "Day 1 · 1/1",
       color: "#C44536",
       soft: "#F9EAE7",
-      stops: ["south", "hotel", "wuyi", "dufu", "junting", "hotel", "spa"],
+      stops: ["south", "hotel", "wuyi", "hotel", "dufu", "junting", "spa"],
       legs: [
-        { from: "south", to: "hotel", label: "11+3站 54m", curve: 250, labelOffset: { dx: 24, dy: 112 } },
-        { from: "hotel", to: "wuyi", label: rainMode ? "避雨咖啡 15m" : "嗦粉·老巷 15m", curve: -58, labelOffset: { dx: -66, dy: 10 } },
-        { from: "wuyi", to: "dufu", label: rainMode ? "油罐避雨 15m" : "油脂厂 15m", curve: 54, labelOffset: { dx: -50, dy: -12 } },
+        { from: "south", to: "hotel", label: "进城存包 54m", curve: 250, labelOffset: { dx: 24, dy: 112 } },
+        { from: "hotel", to: "wuyi", label: rainMode ? "嗦粉避风 10m" : "嗦粉·西园 10m", curve: -64, labelOffset: { dx: -74, dy: 14 } },
+        { from: "wuyi", to: "hotel", label: "15:00入住 8m", curve: -52, labelOffset: { dx: 64, dy: 6 } },
+        { from: "hotel", to: "dufu", label: rainMode ? "油罐避风 18m" : "油脂厂 18m", curve: 54, labelOffset: { dx: 8, dy: 28 } },
         { from: "dufu", to: "junting", label: "君庭 15m", curve: 52, labelOffset: { dx: 20, dy: 44 } },
-        { from: "junting", to: "hotel", label: "回房放包 10m", curve: -44, labelOffset: { dx: 26, dy: 16 } },
-        { from: "hotel", to: "spa", label: "过桥足疗 15m", curve: -20, labelOffset: { dx: 0, dy: 12 } }
+        { from: "junting", to: "spa", label: "过江足疗 22m", curve: 120, labelOffset: { dx: -138, dy: -46 } }
       ]
     },
     "day-2": {

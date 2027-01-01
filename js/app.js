@@ -1,9 +1,10 @@
-import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=22";
-import { downloadIcs } from "./ics.js?v=22";
-import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=22";
+import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=23";
+import { downloadIcs } from "./ics.js?v=23";
+import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=23";
 
-const STORAGE_KEY = "changsha_trip_2027_v22";
+const STORAGE_KEY = "changsha_trip_2027_v23";
 const LEGACY_STORAGE_KEYS = [
+  "changsha_trip_2027_v22",
   "changsha_trip_2027_v21",
   "changsha_trip_2027_v20",
   "changsha_trip_2027_v19",
@@ -32,7 +33,7 @@ const UI_PREFS_KEY = "changsha_trip_2027_ui_prefs_v1";
 const ITEM_VAULT_MAP = {
   "d2-7": { key: "showPickupCode", label: "《电波》取票码" },
   "d1-2": { key: "hotelOrder", label: "城际酒店单号" },
-  "d1-8": { key: "hotelOrder", label: "城际酒店单号" },
+  "d1-4b": { key: "hotelOrder", label: "城际酒店单号" },
   "d1-1": { key: "trainGo", label: "去程高铁备忘" },
   "d3-6": { key: "trainBack", label: "返程高铁备忘" }
 };
@@ -129,28 +130,22 @@ function linkifyPhones(escapedHtml) {
   });
 }
 
-// 保护车次座次、带中点专有名词、短括号、温度/时间/距离/金额与高频短地名，避免手机端把词组腰斩断行（含紧随避头标点）
+// 仅保护极短的原子数据记号（车次、钟点、温度、金额、短距离/楼层），不包裹长括号或中文地名，避免手机端留白锯齿和溢出
 const KEEP_TOGETHER_RE = new RegExp(
   "(?:" +
     [
-      // 简短括号补充标签（含时间段如 （20:05–20:25）、（10–12 分钟），防止行尾孤立左括号）
-      "（[^（）\\n]{1,13}）",
-      // 车次+座次、时间与日期区间、温度/风力/距离/时长/金额/楼层
-      "G\\d{3,4}(?:\\s*·\\s*\\d{1,2}\\s*车\\s*\\d{2}[A-F])?",
+      "G\\d{3,4}",
       "\\d{1,2}\\s*车\\s*\\d{2}[A-F]",
-      "\\d{1,2}:\\d{2}(?:\\s*[–—\\-~～]\\s*\\d{1,2}:\\d{2})?",
+      "\\d{1,2}:\\d{2}(?:[–—\\-~～]\\d{1,2}:\\d{2})?",
       "\\d{1,2}/\\d{1,2}(?:[–—\\-]\\d{1,2}/\\d{1,2})?",
       "[+-]?\\d+(?:\\.\\d+)?(?:[–—\\-]\\d+(?:\\.\\d+)?)?°C",
       "\\d+(?:[–—\\-]\\d+)?\\s*级",
-      "\\d+(?:\\.\\d+)?(?:[–—\\-]\\d+(?:\\.\\d+)?)?\\s*(?:km|m|分钟|小时|站|h\\d*m?)",
+      "\\d+(?:\\.\\d+)?(?:[–—\\-]\\d+(?:\\.\\d+)?)?\\s*(?:km|m|h\\d*m?)",
       "¥[\\d,]+(?:[–—\\-][\\d,]+)?\\+?",
-      "(?:L|B)?\\d{1,2}[F层号排座](?:\\s*口)?",
-      // 带中点专有名词（如 君庭·珍湘、油脂厂·1936、D·O·C、颐而康·滨江贵宾楼）
-      "[\\u4e00-\\u9fa5A-Za-z0-9]{1,5}·[\\u4e00-\\u9fa5A-Za-z0-9]{1,6}(?:·[\\u4e00-\\u9fa5A-Za-z0-9]{1,4})?",
-      // 高频核心地名/店名防腰斩
-      "坡子街派出所|开福寺城际|长沙南站|湖南博物院|滨江贵宾楼|滨江文化园|梅溪湖大剧院|永不消逝的电波|西园北里|丰盈西里|碧湘楚巷|杜甫江阁|岳麓书院|南景饭店|失眠面包|金茂览秀城|北辰大悦城|富兴时代|苏家巷|爱晚亭|橘子洲|梅溪湖|田小狗|火宫殿|万象城|览秀城|梅澜坊|深圳北|一传食|头卡子|颐而康|晚报大道"
+      "(?:L|B)?\\d{1,2}[F层排座]",
+      "D·O·C"
     ].join("|") +
-    ")[、，。；：！？]?",
+    ")",
   "g"
 );
 
@@ -172,16 +167,25 @@ function formatInline(str, { linkPhone = false, leadTag = false } = {}) {
   return out;
 }
 
-// 渲染带 · 分隔的交通/状态短语，每段作为紧凑清晰的视觉单元（无行尾孤立圆点）
-function renderTransitMeta(transit) {
-  const parts = String(transit ?? "").split(/\s*·\s*/).map((s) => s.trim()).filter(Boolean);
+// 渲染带中点分隔的交通/状态短语（至少一侧带空格，兼容「（免定金）· 0731」且绝不误切「君庭·珍湘」「油脂厂·1936」）；长说明自动走满行文字
+function renderTransitMeta(transit, { splitSlash = false } = {}) {
+  const raw = String(transit ?? "").trim();
+  if (!raw) return "";
+  const sepRe = splitSlash ? /(?:\s+(?:·|\/)\s*|\s*(?:·|\/)\s+)/ : /(?:\s+·\s*|\s*·\s+)/;
+  const parts = raw.split(sepRe).map((s) => s.trim()).filter(Boolean);
   if (!parts.length) return "";
   return parts
-    .map((p) => `<span class="transit-seg">${formatInline(p, { linkPhone: true })}</span>`)
+    .map((p) => {
+      if (/^0\d{2,3}-\d{7,8}$/.test(p)) {
+        return linkifyPhones(esc(p));
+      }
+      const isLong = p.length > 26;
+      return `<span class="transit-seg${isLong ? " is-long" : ""}">${formatInline(p, { linkPhone: true })}</span>`;
+    })
     .join("");
 }
 
-// 把每日 summary 的「A → B → C」渲染成流畅的分段动线，避免地名在手机上被腰斩
+// 把每日 summary 的「A → B → C」渲染成自然换行的动线，箭头紧跟下一节点，不出现行尾孤立箭头
 function renderFlowSummary(summary) {
   const rows = String(summary ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   if (!rows.length) return "";
@@ -192,7 +196,7 @@ function renderFlowSummary(summary) {
     }
     return `
       <p class="flow-line">
-        ${segs.map((seg, i) => `<span class="flow-step">${formatInline(seg)}</span>${i < segs.length - 1 ? `<span class="flow-arrow" aria-hidden="true">→</span>` : ""}`).join("")}
+        ${segs.map((seg, i) => `<span class="flow-step">${i > 0 ? `<span class="flow-arrow" aria-hidden="true">→</span>` : ""}${formatInline(seg)}</span>`).join("")}
       </p>
     `;
   }).join("");
@@ -933,7 +937,7 @@ if (
   "serviceWorker" in navigator &&
   (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
 ) {
-  navigator.serviceWorker.register("./sw.js?v=22").catch(() => {});
+  navigator.serviceWorker.register("./sw.js?v=23").catch(() => {});
 }
 
 function saveTrip() {
@@ -1949,7 +1953,7 @@ function renderChecklistView() {
                 <span class="row-title">${formatInline(a.title)}</span>
                 <span class="row-time-tag ${a.priority === "normal" ? "normal" : ""}">${esc(a.date)} · ${esc(a.time)}</span>
               </div>
-              <div class="row-meta">${renderTransitMeta(a.channel)}</div>
+              <div class="row-meta">${renderTransitMeta(a.channel, { splitSlash: true })}</div>
               <div class="row-detail">${renderBulletLines(a.detail, "note-lines")}</div>
             </div>
           </li>

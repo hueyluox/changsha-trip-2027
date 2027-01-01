@@ -42,6 +42,7 @@ html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -53,6 +54,7 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   caret-color: var(--river);
+  overflow-x: clip;
 }
 
 ::selection {
@@ -1474,19 +1476,8 @@ button.hero-pill:hover {
   margin: 5px 0 0;
   font-size: 1.02rem;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.44;
   color: var(--ink);
-  text-wrap: pretty;
-}
-
-.item-loc-row {
-  margin-top: 6px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  font-size: 0.83rem;
-  color: var(--ink-secondary);
 }
 
 .item-loc-piece {
@@ -1775,17 +1766,19 @@ button.hero-pill:hover {
 
 .card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px 10px;
 }
 
 .card-title {
   margin: 0;
+  min-width: 0;
+  flex: 1 1 160px;
   font-size: 1rem;
   font-weight: 700;
-  line-height: 1.38;
-  text-wrap: balance;
+  line-height: 1.4;
 }
 
 .status-badge {
@@ -1959,10 +1952,15 @@ button.hero-pill:hover {
 }
 
 .row-meta {
-  margin-top: 4px;
-  font-size: 0.82rem;
+  margin-top: 5px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 6px;
+  font-size: 0.79rem;
   color: var(--river);
   font-weight: 500;
+  min-width: 0;
 }
 
 .row-detail {
@@ -3188,11 +3186,25 @@ button.hero-pill:hover {
 }
 
 /* ============================================================
-   v22 阅读与换行体验精修（防词组腰斩、孤立图标根治、呼吸行距）
+   v23 移动端边界收敛与自然中文断行（零溢出、零竖排挤压、零强切词）
    ============================================================ */
 body {
   line-break: strict;
   overflow-wrap: break-word;
+}
+
+.app-shell,
+.layout-grid,
+.main-content,
+.day-block,
+.timeline-item,
+.item-body,
+.paper-card,
+.food-row,
+.vault-card,
+.check-row > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .nw {
@@ -3205,7 +3217,7 @@ body {
   color: var(--ink);
 }
 
-/* 每日顶部流式动线摘要（按节点整体换行，告别半截切地名） */
+/* 每日顶部流式动线摘要（箭头紧跟下段，不孤立滞留行尾） */
 .day-summary {
   margin: 8px 0 0;
   display: flex;
@@ -3218,33 +3230,36 @@ body {
   margin: 0;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 3px 5px;
+  align-items: baseline;
+  gap: 3px 6px;
   font-size: 0.84rem;
-  line-height: 1.55;
+  line-height: 1.56;
   color: var(--ink-secondary);
 }
 
 .flow-step {
   display: inline;
+  max-width: 100%;
   color: var(--ink-secondary);
+  overflow-wrap: break-word;
 }
 
 .flow-arrow {
   color: var(--river);
-  opacity: 0.62;
+  opacity: 0.65;
   font-weight: 600;
   font-size: 0.78rem;
+  margin-right: 4px;
   user-select: none;
 }
 
-/* 标题与要点清晰层级 */
+/* 标题与要点使用标准中文断行，严禁 text-wrap: balance 在双字词中间硬劈 */
 .item-title,
 .card-title,
 .food-name,
 .row-title,
 .urgent-title {
-  text-wrap: balance;
+  text-wrap: wrap;
   line-break: strict;
   overflow-wrap: break-word;
 }
@@ -3254,12 +3269,15 @@ body {
   margin-top: 6px;
 }
 
-/* 根治地址/交通图标孤立占行问题 */
+/* 地址行与交通行严格左对齐、绝不越界 */
 .item-loc-row {
   margin-top: 8px;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.83rem;
   color: var(--ink-secondary);
 }
@@ -3269,6 +3287,7 @@ body {
   align-items: flex-start;
   gap: 6px;
   min-width: 0;
+  width: 100%;
 }
 
 .loc-icon {
@@ -3291,38 +3310,55 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px 8px;
-  line-height: 1.52;
+  gap: 5px 7px;
+  line-height: 1.54;
 }
 
 .loc-text {
   min-width: 0;
-  text-wrap: pretty;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .loc-transit {
-  gap: 5px 7px;
+  gap: 5px 6px;
   font-size: 0.79rem;
   color: var(--ink-secondary);
 }
 
+/* 严禁使用 inline-flex 包裹富文本：使用 inline-block 自然流式换行 */
 .transit-seg {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 7px;
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 8px;
   border-radius: 6px;
   background: var(--surface-subtle);
   color: var(--ink-secondary);
   line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  vertical-align: middle;
 }
 
-.transit-seg:has(.tel-pill) {
+.transit-seg.is-long {
+  display: block;
+  width: 100%;
   padding: 0;
+  border-radius: 0;
   background: transparent;
+  line-height: 1.58;
 }
 
-/* 正文与警告条留白微调 */
+.transit-seg .tel-pill {
+  vertical-align: baseline;
+}
+
+.day-weather-pill {
+  max-width: 100%;
+}
+
+/* 正文与警告条自然流式换行 */
 .item-note {
   margin-top: 11px;
   font-size: 0.88rem;
@@ -3338,7 +3374,8 @@ body {
 .kv-lines li {
   padding-left: 13px;
   line-height: 1.7;
-  text-wrap: pretty;
+  text-wrap: wrap;
+  overflow-wrap: break-word;
 }
 
 .note-lines li::before,
@@ -3350,7 +3387,13 @@ body {
   margin-top: 10px;
   padding: 9px 11px;
   line-height: 1.6;
-  text-wrap: pretty;
+  text-wrap: wrap;
+  overflow-wrap: break-word;
+}
+
+.item-warning > div {
+  min-width: 0;
+  flex: 1;
 }
 
 .item-warning .icon {
@@ -3362,10 +3405,13 @@ body {
 .transfer-card {
   gap: 5px 10px;
   line-height: 1.58;
+  min-width: 0;
 }
 
 .transfer-desc {
-  text-wrap: pretty;
+  text-wrap: wrap;
+  overflow-wrap: break-word;
+  max-width: 100%;
 }
 
 /* 吃逛卡片标题与片区分离清晰 */
@@ -3376,23 +3422,25 @@ body {
 
 .food-title-block {
   min-width: 0;
-  flex: 1 1 210px;
+  flex: 1 1 200px;
 }
 
 .food-name {
-  line-height: 1.4;
+  line-height: 1.42;
 }
 
 .food-area {
-  margin-top: 4px;
+  margin-top: 5px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 3px 5px;
+  gap: 4px 6px;
   line-height: 1.55;
+  min-width: 0;
+  max-width: 100%;
 }
 
-/* 移动端窄屏再多腾出约 18px 正文字宽，减少折行 */
+/* 移动端窄屏再多腾出正文字宽，减少折行 */
 @media (max-width: 639px) {
   .day-head, .timeline-item, .timeline-transfer, .day-foot, .day-pager {
     padding-left: 13px;

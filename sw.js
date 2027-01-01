@@ -1,16 +1,16 @@
-// 长沙冬日行记 v22 · 轻量同源离线缓存 Service Worker
-const CACHE_NAME = "changsha-trip-2027-v22";
+// 长沙冬日行记 v23 · 轻量同源离线缓存 Service Worker
+const CACHE_NAME = "changsha-trip-2027-v23";
 
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles/main.css?v=22",
-  "./js/app.js?v=22",
-  "./js/trip-data.js?v=22",
-  "./js/cartoon-map.js?v=22",
-  "./js/ics.js?v=22",
+  "./styles/main.css?v=23",
+  "./js/app.js?v=23",
+  "./js/trip-data.js?v=23",
+  "./js/cartoon-map.js?v=23",
+  "./js/ics.js?v=23",
   "./assets/hero-changsha.jpg",
-  "./assets/apple-touch-icon.png?v=22",
+  "./assets/apple-touch-icon.png?v=23",
   "./changsha-2027-alarms.ics"
 ];
 
