@@ -1,9 +1,10 @@
-import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=24";
-import { downloadIcs } from "./ics.js?v=24";
-import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=24";
+import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=25";
+import { downloadIcs } from "./ics.js?v=25";
+import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=25";
 
-const STORAGE_KEY = "changsha_trip_2027_v24";
+const STORAGE_KEY = "changsha_trip_2027_v25";
 const LEGACY_STORAGE_KEYS = [
+  "changsha_trip_2027_v24",
   "changsha_trip_2027_v23",
   "changsha_trip_2027_v22",
   "changsha_trip_2027_v21",
@@ -937,7 +938,7 @@ if (
   "serviceWorker" in navigator &&
   (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
 ) {
-  navigator.serviceWorker.register("./sw.js?v=24").catch(() => {});
+  navigator.serviceWorker.register("./sw.js?v=25").catch(() => {});
 }
 
 function saveTrip() {
@@ -1891,7 +1892,7 @@ function renderChecklistView() {
     <header class="view-header">
       <div>
         <h2 class="view-title">已订凭证 · 抢票闹钟 · 打包</h2>
-        <p class="view-sub">酒店、舞剧、往返高铁、省博与岳麓书院门票均已稳锁，剩下按时间红线逐个打勾即可。</p>
+        <p class="view-sub">酒店、舞剧、往返高铁、省博、岳麓书院与橘子洲门票均已稳锁，行前核对已全部完成。</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn btn-primary btn-sm" data-action="export-ics">
