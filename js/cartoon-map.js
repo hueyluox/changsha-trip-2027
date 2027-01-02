@@ -5,16 +5,16 @@ export const MAP_NODES = {
     id: "hotel",
     x: 478,
     y: 196,
-    shortName: "城际酒店",
-    subName: "⭐ 大本营 · 近贵宾楼",
-    fullName: "长沙芙蓉中路古开福寺江景城际酒店（88 号）",
-    area: "河东 · 1 号线开福寺站 3 号口（步 8 min）· 过桥 15–18 min 达颐而康滨江贵宾楼",
+    shortName: "城际 · 开福寺",
+    subName: "⭐ 大本营 · 步 10m 古开福寺",
+    fullName: "长沙芙蓉中路古开福寺江景城际酒店 & 古开福寺",
+    area: "河东 · 1 号线开福寺站（1/5 号口步 3 min 达古开福寺；酒店步 8–12 min）",
     days: ["day-1", "day-2", "day-3"],
-    summary: "已锁 2 晚高空景观房（含双早+每日咖啡+迷你吧）；晚上过银盆岭大桥或福元路大桥 15–18 分钟直达颐而康·滨江贵宾楼（独立卫浴+现做鲜食），同街 5 分钟还有华创店兜底。",
-    tip: "1/1 中午已提前办妥入住，下午全程一路向南轻装玩无需折返；1/3 退房先存包再逛。",
+    summary: "已锁 2 晚高空景观房；Day 3 下午逛完滨江文化园坐 1 站回开福寺，顺步逛千年古刹古开福寺（门票 ¥10 含清香），走 8–12 分钟直接回酒店拿箱返深。",
+    tip: "1/1 中午已提前办妥入住；1/3 退房先存包，15:35 逛完古开福寺慢走回酒店取箱零焦虑。",
     mapQuery: "长沙芙蓉中路古开福寺江景城际酒店",
     jumpItemId: "d1-2",
-    jumpItemByDay: { "day-1": "d1-2", "day-2": "d2-1", "day-3": "d3-1" }
+    jumpItemByDay: { "day-1": "d1-2", "day-2": "d2-1", "day-3": "d3-4b" }
   },
   spa: {
     id: "spa",
@@ -35,16 +35,16 @@ export const MAP_NODES = {
     id: "binjiang",
     x: 452,
     y: 102,
-    shortName: "滨江文化园",
-    subName: "无票 / 雨天首选",
-    fullName: "滨江文化园（长沙市博物馆）",
-    area: "河东 · 1 号线北辰三角洲（距酒店 1 站，含步约 25 min）",
+    shortName: "滨江 · 北辰荟",
+    subName: "D3 午饭·两江交汇",
+    fullName: "滨江文化园（长沙市博物馆 & 两江交汇风光带）& 长沙北辰荟",
+    area: "河东城北 · 1 号线北辰三角洲站 1/2 号口（距酒店仅 1 站）",
     days: ["day-2", "day-3"],
-    summary: "免费看长沙市博物馆青铜重器与湖湘通史，全室内恒温暖气足，开福寺坐 1 号线 1 站即达北辰三角洲（含步行共约 25 分钟）。",
-    tip: "省博已稳锁，此处保留作 Day 3 遇天气突变或临时改逛室内的王牌备选（免费实名提前预约即可）。",
+    summary: "Day 3 逛完橘子洲彻底避开五一/坡子街人潮！来长沙北辰荟（原北辰大悦城）吃江景午饭，步 5–10 分钟进滨江文化园看湘江×浏阳河两江交汇超大开阔江景 + 免费逛 1/3 正常开放的长沙市博物馆（公号免费预约）。",
+    tip: "注意：园区内「长沙规划展示馆」正在闭馆改造中（1/3 不开放），只逛江景风光带与长沙市博物馆即可。",
     mapQuery: "长沙市博物馆",
-    jumpItemId: "d2-2",
-    jumpItemByDay: { "day-2": "d2-2", "day-3": "d3-2" }
+    jumpItemId: "d3-4",
+    jumpItemByDay: { "day-2": "d2-2", "day-3": "d3-4" }
   },
   museum: {
     id: "museum",
@@ -96,15 +96,15 @@ export const MAP_NODES = {
     x: 552,
     y: 358,
     shortName: "苏家巷 · 坡子街",
-    subName: "D1 午后 / D3 午",
-    fullName: "西园北里 / 苏家巷 & 丰盈西里 / 坡子街派出所 & 火宫殿正厅",
-    area: "河东 · 1/2 号线核心外围（距酒店 3 站）",
-    days: ["day-1", "day-3"],
-    summary: "D1 午后已打卡西园北里、丰盈西里与苏家巷；D3 橘子洲 1 站先顺路打卡坡子街派出所（火后街 14 号），步 2–5 分钟进火宫殿正厅吃收官湘菜，午后逛丰盈西里买失眠面包 + 咖啡馆慢歇再从容返深。",
-    tip: "避开太平街/坡子街美食城；失眠面包周二店休、1/3 周日正常开（09:00–18:00），下午热门款可能售罄随缘选。",
-    mapQuery: "苏家巷 长沙",
+    subName: "D1 已游览",
+    fullName: "五一 / 苏家巷 / 坡子街片区（Day 1 已打卡）",
+    area: "河东 · 1/2 号线核心商圈",
+    days: ["day-1"],
+    summary: "Day 1 已游览坡子街及老城区商圈；Day 3 彻底避开五一人潮，改去更开阔清静的滨江文化园两江交汇与古开福寺。",
+    tip: "人多商业化重，Day 3 不再重复前往。",
+    mapQuery: "坡子街 长沙",
     jumpItemId: "d1-4",
-    jumpItemByDay: { "day-1": "d1-4", "day-3": "d3-3" }
+    jumpItemByDay: { "day-1": "d1-4" }
   },
   dufu: {
     id: "dufu",
@@ -145,7 +145,7 @@ export const MAP_NODES = {
     fullName: "橘子洲景区（青年毛泽东艺术雕塑）",
     area: "湘江江心岛 · 地铁 2 号线直达",
     days: ["day-3"],
-    summary: "已抢妥 1/3 上午场！D3 自然醒 09:20 出门、09:50 上岛，买 ¥40 环全洲往返观光车直达青年雕塑打卡（按固定站点上下），11:40 离岛坐 2 号线 1 站到湘江中路站，顺路打卡坡子街派出所 + 火宫殿正厅吃收官湘菜。",
+    summary: "已抢妥 1/3 上午场！D3 自然醒 09:20 出门、09:50 上岛，买 ¥40 环全洲往返观光车打卡青年雕塑（按固定站点上下），11:40 离岛直奔城北长沙北辰荟吃江景午饭，再逛滨江文化园与古开福寺。",
     tip: "出租车进不去核心；勿误买 ¥20 短途专线；元旦无烟花，大客流时留意地铁站临时管控公告。",
     mapQuery: "橘子洲景区 长沙",
     jumpItemId: "d3-2",
@@ -255,23 +255,21 @@ export function getDayRoutes(rainMode, noMuseumTicket) {
       label: "Day 3 · 1/3",
       color: "#B47218",
       soft: "#F7EEDC",
-      stops: [
-        "hotel",
-        rainMode ? "binjiang" : "juzi",
-        "wuyi",
-        "hotel",
-        "south"
-      ],
-      legs: [
-        rainMode
-          ? { from: "hotel", to: "binjiang", label: "雨天1站 25m", curve: -85, labelOffset: { dx: -78, dy: 6 } }
-          : { from: "hotel", to: "juzi", label: "地铁1→2 30m", curve: 74, labelOffset: { dx: -42, dy: -28 } },
-        rainMode
-          ? { from: "binjiang", to: "wuyi", label: "1号线5站 30m", curve: 215, labelOffset: { dx: -56, dy: 30 } }
-          : { from: "juzi", to: "wuyi", label: "2号线1站 20m", curve: 65, labelOffset: { dx: 0, dy: 28 } },
-        { from: "wuyi", to: "hotel", label: "打车取包 15m", curve: 54, labelOffset: { dx: -54, dy: 14 } },
-        { from: "hotel", to: "south", label: "东二环 40m", curve: -185, labelOffset: { dx: 40, dy: -40 } }
-      ]
+      stops: rainMode
+        ? ["hotel", "binjiang", "hotel", "south"]
+        : ["hotel", "juzi", "binjiang", "hotel", "south"],
+      legs: rainMode
+        ? [
+            { from: "hotel", to: "binjiang", label: "1站北辰 20m", curve: -85, labelOffset: { dx: -78, dy: 6 } },
+            { from: "binjiang", to: "hotel", label: "开福寺取包 10m", curve: -72, labelOffset: { dx: 66, dy: -4 } },
+            { from: "hotel", to: "south", label: "东二环 40m", curve: -185, labelOffset: { dx: 40, dy: -40 } }
+          ]
+        : [
+            { from: "hotel", to: "juzi", label: "地铁1→2 30m", curve: 74, labelOffset: { dx: -48, dy: 4 } },
+            { from: "juzi", to: "binjiang", label: "北辰午饭 35m", curve: -95, labelOffset: { dx: -76, dy: -16 } },
+            { from: "binjiang", to: "hotel", label: "开福寺取包 10m", curve: -78, labelOffset: { dx: 72, dy: -4 } },
+            { from: "hotel", to: "south", label: "东二环 40m", curve: -185, labelOffset: { dx: 40, dy: -40 } }
+          ]
     }
   };
 }
