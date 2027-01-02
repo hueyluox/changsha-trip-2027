@@ -1,9 +1,10 @@
-import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=26";
-import { downloadIcs } from "./ics.js?v=26";
-import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=26";
+import { DEFAULT_TRIP_DATA } from "./trip-data.js?v=27";
+import { downloadIcs } from "./ics.js?v=27";
+import { MAP_NODES, getDayRoutes, renderCartoonMap } from "./cartoon-map.js?v=27";
 
-const STORAGE_KEY = "changsha_trip_2027_v26";
+const STORAGE_KEY = "changsha_trip_2027_v27";
 const LEGACY_STORAGE_KEYS = [
+  "changsha_trip_2027_v26",
   "changsha_trip_2027_v25",
   "changsha_trip_2027_v24",
   "changsha_trip_2027_v23",
@@ -34,6 +35,7 @@ const VAULT_KEY = "changsha_trip_2027_private_vault_v1";
 const UI_PREFS_KEY = "changsha_trip_2027_ui_prefs_v1";
 
 const ITEM_VAULT_MAP = {
+  "d2-5": { key: "showPickupCode", label: "《电波》取票码" },
   "d2-7": { key: "showPickupCode", label: "《电波》取票码" },
   "d1-2": { key: "hotelOrder", label: "城际酒店单号" },
   "d1-1": { key: "trainGo", label: "去程高铁备忘" },
@@ -939,7 +941,7 @@ if (
   "serviceWorker" in navigator &&
   (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
 ) {
-  navigator.serviceWorker.register("./sw.js?v=26").catch(() => {});
+  navigator.serviceWorker.register("./sw.js?v=27").catch(() => {});
 }
 
 function saveTrip() {
@@ -1888,12 +1890,16 @@ function renderVaultQuickStripHtml() {
 
 function renderChecklistView() {
   const doneAlarms = state.trip.alarms.filter((a) => a.done).length;
+  const pendingAlarms = state.trip.alarms.length - doneAlarms;
   const donePack = state.trip.packing.filter((p) => p.done).length;
+  const checklistSub = pendingAlarms > 0
+    ? `酒店、舞剧、往返高铁、省博、岳麓书院与橘子洲均已稳锁，下方还有 ${pendingAlarms} 项行程中待办提醒。`
+    : "酒店、舞剧、往返高铁、省博、岳麓书院与橘子洲门票均已稳锁，全部提醒已完成。";
   return `
     <header class="view-header">
       <div>
         <h2 class="view-title">已订凭证 · 抢票闹钟 · 打包</h2>
-        <p class="view-sub">酒店、舞剧、往返高铁、省博、岳麓书院与橘子洲门票均已稳锁，行前核对已全部完成。</p>
+        <p class="view-sub">${esc(checklistSub)}</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn btn-primary btn-sm" data-action="export-ics">

@@ -16,54 +16,48 @@ DTSTART:19700101T000000
 END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
-UID:al-pack@changsha-trip-2027
-DTSTAMP:20261231T082737Z
-DTSTART;TZID=Asia/Shanghai:20261231T200000
-DTEND;TZID=Asia/Shanghai:20261231T202000
-SUMMARY:行前打包 · 填取票码 & 开地铁码
-LOCATION:手账「核对」页 / 微信或支付宝
-DESCRIPTION:12/31 实测更新：元旦三天全部撤回降水！1/1 多
- 云转阴 2–8°C、1/2 阴转多云 0–6°C、1/3 多云转阴 1–11°
- C（早晚近 0°C 干冷且室内无集中供暖），务必带齐保暖
- 羽绒服、舒适保暖步行鞋、暖宝宝与帽子围巾手套口罩
- （轻折叠伞备一把即可）\n核对二代身份证原件与充电宝
- ；在手账「核对」页本机私密栏填好酒店单号、《电波
- 》12 位取票码及同行人座位\n提前开通微信/支付宝「长
- 沙地铁乘车码」
+UID:al-8@changsha-trip-2027
+DTSTAMP:20270102T005733Z
+DTSTART;TZID=Asia/Shanghai:20270102T140000
+DTEND;TZID=Asia/Shanghai:20270102T142000
+SUMMARY:顺手取消南景饭店原 17:30 免定金订座
+LOCATION:南景饭店 0731-89697698
+DESCRIPTION:1/2 晚饭已改到大剧院正隔壁金茂览秀城现场现
+ 挑（零绕路），若尚未通知南景，抽空打个 30 秒电话取
+ 消原免定金订座即可（无任何费用）
 BEGIN:VALARM
 TRIGGER:-PT15M
 ACTION:DISPLAY
-DESCRIPTION:行前打包 · 填取票码 & 开地铁码
+DESCRIPTION:顺手取消南景饭店原 17:30 免定金订座
 END:VALARM
 BEGIN:VALARM
 TRIGGER:PT0M
 ACTION:DISPLAY
-DESCRIPTION:到点提醒：行前打包 · 填取票码 & 开地铁码
+DESCRIPTION:到点提醒：顺手取消南景饭店原 17:30 免定金订
+ 座
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:al-7@changsha-trip-2027
-DTSTAMP:20261231T082737Z
-DTSTART;TZID=Asia/Shanghai:20270101T000000
-DTEND;TZID=Asia/Shanghai:20270101T002000
-SUMMARY:12/31 跨 1/1 零点：抢 1/3 橘子洲上午场 + 备约市博
-LOCATION:岳麓山橘子洲旅游区 / 长沙市博物馆公号
-DESCRIPTION:12/31 晚 23:30 提醒别睡着、23:50 提前进页面，00:00
-  整抢 1/3 橘子洲 07:00–12:00 上午场（1/3 实测多云转阴 1
- –11°C 全天无雨微风，09:50 上岛约 4–5°C、午后暖至 11°
- C 很舒服；确认无元旦烟花）\n顺手备约 1/3 长沙市博物
- 馆免费票（防天气突变兜底）
+UID:al-9@changsha-trip-2027
+DTSTAMP:20270102T005733Z
+DTSTART;TZID=Asia/Shanghai:20270102T200000
+DTEND;TZID=Asia/Shanghai:20270102T202000
+SUMMARY:免费预约 1/3 长沙市博物馆下午入馆名额
+LOCATION:微信「长沙市博物馆」公号
+DESCRIPTION:1/3 下午逛滨江文化园两江交汇顺进长沙市博物
+ 馆（已核实 1/3 正常开放 09:00–17:00，16:30 停入）；免费
+ 实名预约、带身份证入馆\n同园区「长沙规划展示馆」正
+ 在闭馆改造不开放，无需预约
 BEGIN:VALARM
-TRIGGER:-PT30M
+TRIGGER:-PT15M
 ACTION:DISPLAY
-DESCRIPTION:12/31 跨 1/1 零点：抢 1/3 橘子洲上午场 + 备约市
- 博
+DESCRIPTION:免费预约 1/3 长沙市博物馆下午入馆名额
 END:VALARM
 BEGIN:VALARM
 TRIGGER:PT0M
 ACTION:DISPLAY
-DESCRIPTION:到点提醒：12/31 跨 1/1 零点：抢 1/3 橘子洲上午
- 场 + 备约市博
+DESCRIPTION:到点提醒：免费预约 1/3 长沙市博物馆下午入馆
+ 名额
 END:VALARM
 END:VEVENT
 END:VCALENDAR
